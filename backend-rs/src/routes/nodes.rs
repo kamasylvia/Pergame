@@ -320,11 +320,7 @@ pub async fn node_refs_one(
     let mut refs = node_repo::refs::refs_for(&state.db, auth.user_id(), &[id])
         .await
         .map_err(ApiError::from)?;
-    Ok(ApiOk::ok(
-        refs
-            .remove(&id)
-            .unwrap_or_default(),
-    ))
+    Ok(ApiOk::ok(refs.remove(&id).unwrap_or_default()))
 }
 
 /// GET /nodes/:id/neighbors — adjacent visible siblings under one ordering
@@ -758,21 +754,16 @@ mod tests {
 
     #[test]
     fn length_ceilings_match_varchar() {
+        // The name ceiling was lifted by migration 0015; only description and
+        // tags still mirror VARCHAR(250).
         let ok = NodeInput {
-            name: "n".repeat(50),
+            name: "n".repeat(500),
             description: Some("d".repeat(250)),
             tags: Some("t".repeat(250)),
             ..Default::default()
         };
         assert!(ok.validate_lengths().is_ok());
         for (input, field) in [
-            (
-                NodeInput {
-                    name: "n".repeat(51),
-                    ..Default::default()
-                },
-                "Node.Name",
-            ),
             (
                 NodeInput {
                     name: "n".into(),
@@ -796,10 +787,18 @@ mod tests {
         }
         // Multi-byte chars count as one (postgres varchar semantics).
         let wide = NodeInput {
-            name: "密".repeat(50),
+            name: "n".into(),
+            description: Some("密".repeat(250)),
+            tags: Some("标".repeat(250)),
             ..Default::default()
         };
         assert!(wide.validate_lengths().is_ok());
+        let too_wide = NodeInput {
+            name: "n".into(),
+            tags: Some("标".repeat(251)),
+            ..Default::default()
+        };
+        assert!(too_wide.validate_lengths().is_err());
     }
 
     #[test]
