@@ -6,6 +6,12 @@ export default {
     title: 'Farben',
     useColor: 'Farbe benutzen',
   },
+  discard: {
+    confirm: 'Änderungen verwerfen',
+    keepEditing: 'Weiter bearbeiten',
+    message: 'Es gibt ungespeicherte Änderungen. Beim Verlassen werden sie verworfen.',
+    title: 'Ungespeicherte Änderungen',
+  },
   drawio: {
     linked: 'Verknüpfte Diagramme',
     title: 'Diagramm-Editor',

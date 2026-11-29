@@ -6,6 +6,12 @@ export default {
     title: '颜色',
     useColor: '使用颜色',
   },
+  discard: {
+    confirm: '丢弃修改',
+    keepEditing: '继续编辑',
+    message: '当前修改尚未保存，离开将丢弃这些修改。',
+    title: '未保存的修改',
+  },
   drawio: {
     linked: '已关联的图表',
     title: '图表编辑器',

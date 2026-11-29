@@ -6,6 +6,12 @@ export default {
     title: 'Colori',
     useColor: 'Usa colore',
   },
+  discard: {
+    confirm: 'Scarta modifiche',
+    keepEditing: 'Continua a modificare',
+    message: 'Ci sono modifiche non salvate. Uscendo verranno scartate.',
+    title: 'Modifiche non salvate',
+  },
   drawio: {
     linked: 'Diagrammi collegati',
     title: 'Editor di diagrammi',

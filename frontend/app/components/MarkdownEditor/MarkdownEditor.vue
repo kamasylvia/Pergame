@@ -62,6 +62,7 @@ import { createScrollSync } from './modules/scrollSync';
 import compile from '~/helpers/markdown';
 import Toolbar from './Toolbar.vue';
 import DrawioSidebar from './DrawioSidebar.vue';
+import DiscardChanges from './DiscardChanges.vue';
 import NodeDocumentContentCompiled from '~/components/Node/Document/ContentCompiled.vue';
 
 import type { Node } from '~/stores';
@@ -71,6 +72,10 @@ const resourcesStore = useResourcesStore();
 const nodesStore = useNodesStore();
 const preferences = usePreferencesStore();
 const notifications = useNotifications();
+const router = useRouter();
+const modals = useModal();
+const leaveConfirmed = ref(false);
+let baseline = '';
 
 const props = defineProps<{ public?: boolean; autofocusTitle?: boolean }>();
 const emit = defineEmits<{
@@ -148,6 +153,7 @@ onMounted(async () => {
     state,
     parent: editorContainer.value,
   });
+  baseline = snapshot();
   editorView.value.scrollDOM.addEventListener('scroll', scrollSync.syncEditorToPreview);
   window.addEventListener('keydown', handleGlobalKeys);
   nodesStore.fetchAllChildren(document.value.id).catch(() => []);
@@ -174,7 +180,8 @@ function handleGlobalKeys(e: KeyboardEvent) {
     e.preventDefault();
     showPreview.value = !showPreview.value;
   }
-  if (e.key === 'Escape') {
+  // ModalManager consumes Escape while a dialog is open; never exit underneath it.
+  if (e.key === 'Escape' && modals.modals.value.length === 0) {
     emit('exit');
   }
 }
@@ -196,11 +203,58 @@ function autoSaveConditional() {
   }
 }
 
-const updateDocumentContent = debounce(() => {
+function syncContent() {
   const content = editorView.value?.state.doc.toString() || '';
   document.value.content = content;
   document.value.content_compiled = compile(content, resolveNode);
-}, 100);
+}
+
+const updateDocumentContent = debounce(syncContent, 100);
+
+const snapshot = () => {
+  const doc = document.value;
+  return JSON.stringify({
+    name: doc.name ?? '',
+    description: doc.description ?? '',
+    tags: doc.tags ?? '',
+    content: doc.content ?? '',
+  });
+};
+
+function hasUnsavedChanges() {
+  syncContent();
+  return snapshot() !== baseline;
+}
+
+function restoreSnapshot() {
+  const base = JSON.parse(baseline) as { name: string; description: string; tags: string; content: string };
+  document.value.name = base.name;
+  document.value.description = base.description;
+  document.value.tags = base.tags;
+  document.value.content = base.content;
+  document.value.content_compiled = compile(base.content, resolveNode);
+}
+
+onBeforeRouteLeave(to => {
+  // With autosave on, the unmount hook persists the document and leaves as before.
+  if (autoSaveEnabled.value || leaveConfirmed.value) return true;
+  if (!hasUnsavedChanges()) return true;
+
+  modals.add(
+    new Modal(shallowRef(DiscardChanges), {
+      size: 'small',
+      props: {
+        onDiscard: () => {
+          restoreSnapshot();
+          leaveConfirmed.value = true;
+          router.replace(to.fullPath);
+        },
+      },
+    }),
+  );
+
+  return false;
+});
 
 const save = debounce(() => {
   if (!document.value.name?.trim()) {
@@ -208,16 +262,18 @@ const save = debounce(() => {
     titleInput.value?.reportValidity();
     return;
   }
-  updateDocumentContent();
+  syncContent();
   emit('save', document.value);
+  baseline = snapshot();
 }, 1000);
 
 const autoSave = debounceDelayed(() => {
   // New documents persist locally before they have a title; existing documents
   // must never overwrite their saved title with an empty value.
   if (document.value.id && !document.value.name?.trim()) return;
-  updateDocumentContent();
+  syncContent();
   emit('autoSave', document.value);
+  baseline = snapshot();
 }, 2000);
 </script>
 

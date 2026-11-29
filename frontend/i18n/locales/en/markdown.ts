@@ -6,6 +6,12 @@ export default {
     title: 'Colors',
     useColor: 'Use color',
   },
+  discard: {
+    confirm: 'Discard changes',
+    keepEditing: 'Keep editing',
+    message: 'You have unsaved changes. Leaving now discards them.',
+    title: 'Unsaved changes',
+  },
   drawio: {
     linked: 'Linked diagrams',
     title: 'Diagram editor',

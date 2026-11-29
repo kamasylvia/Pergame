@@ -6,6 +6,12 @@ export default {
     title: '색상',
     useColor: '색상 사용',
   },
+  discard: {
+    confirm: '변경 사항 버리기',
+    keepEditing: '계속 편집',
+    message: '저장되지 않은 변경 사항이 있습니다. 나가면 변경 사항이 삭제됩니다.',
+    title: '저장되지 않은 변경 사항',
+  },
   drawio: {
     linked: '연결된 다이어그램',
     title: '다이어그램 편집기',

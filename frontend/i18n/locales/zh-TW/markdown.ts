@@ -6,6 +6,12 @@ export default {
     title: '顏色',
     useColor: '使用顏色',
   },
+  discard: {
+    confirm: '捨棄修改',
+    keepEditing: '繼續編輯',
+    message: '目前修改尚未儲存，離開將捨棄這些修改。',
+    title: '未儲存的修改',
+  },
   drawio: {
     linked: '已連結的圖表',
     title: '圖表編輯器',
