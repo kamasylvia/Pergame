@@ -5,6 +5,7 @@ pub mod guard;
 pub mod jwt;
 pub mod middleware;
 pub mod service;
+pub mod token;
 pub mod totp;
 
 pub use middleware::AuthUser;

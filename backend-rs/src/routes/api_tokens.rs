@@ -1,8 +1,9 @@
-//! Per-user MCP API token management (spec `.work/features/mcp-server.md`).
+//! Per-user API token management (spec `.work/features/mcp-server.md`).
 //!
-//! Session-authenticated (`AuthUser`, cookie JWT) on purpose: minting a token
-//! must not be possible with a token. The plaintext is returned exactly once
-//! by `POST /users/@me/api-tokens`; the database only ever holds its sha256.
+//! Management is session-cookie only: these paths are outside the bearer
+//! allowlist, so a token cannot mint or revoke tokens (a leaked token must not
+//! become a permanent one). The plaintext is returned exactly once by
+//! `POST /users/@me/api-tokens`; the database only ever holds its sha256.
 
 use axum::Json;
 use axum::extract::{Path, State};

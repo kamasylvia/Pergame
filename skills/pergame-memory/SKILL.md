@@ -9,8 +9,8 @@ description: >-
 # Pergame shared memory
 
 Pergame is the shared store; each agent is a writer. The goal is memory that any other agent
-can find with `search_notes` and trust. Since MCP cannot set tags, structure comes from
-folders, file names and note templates.
+can find with `search_notes` and trust. Structure comes from folders, note names, tags and
+templates — `description` and `tags` are writable through `create_note`/`update_note`.
 
 ## Layout
 
@@ -34,6 +34,7 @@ name instead of making a near-duplicate.
 - Daily: `YYYY-MM-DD.md`
 
 Keep one subject per note. If a note grows past a screen, split it and link the parts.
+Tag cross-cutting notes (`memory, project-<name>, decision`) so search works across folders.
 
 ## Templates
 

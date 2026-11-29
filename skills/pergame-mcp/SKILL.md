@@ -49,15 +49,22 @@ Create/revoke tokens in **Settings → Tools → API tokens**. The plaintext is 
 | `list_children` | `folder_id?`, `limit?` (1–500, default 100), `offset?` | Omit `folder_id` for the top level. Returns `{children, total, offset, limit}`. |
 | `read_note` | `id` | Returns `content`, `name`, `description`, `tags`, `role`, timestamps. |
 | `read_resource` | `id`, `offset?`, `max_bytes?` | Text/code: UTF-8 content (2 MiB cap). Binary: base64 window (default 256 KiB, ≤2 MiB per call). |
-| `create_note` | `folder_id?`, `name`, `content?` | Creates a document (role 3). `content_compiled` is built on the next editor open. |
+| `create_note` | `folder_id?`, `name`, `content?`, `description?`, `tags?` | Creates a document (role 3). `content_compiled` is built on the next editor open. |
 | `create_folder` | `folder_id?`, `name` | Creates a category (role 2). |
-| `update_note` | `id`, `content?`, `name?` | **Replaces** the whole `content` when given. Resources accept rename only. |
+| `update_note` | `id`, `content?`, `name?`, `description?`, `tags?` | **Replaces** the whole `content` when given; an empty `description`/`tags` clears them. Resources accept rename only. |
 | `move_node` | `id`, `new_folder_id?` | Owner/admin only; cannot move into itself or its subtree. |
 | `delete_node` | `id` | Soft delete → recycle bin (recoverable in the UI). |
 | `upload_resource` | `folder_id?`, `filename`, `content?` **or** `content_base64?`, `content_type?` | Exactly one payload. Returns `id` and `embed_url` (`/api/resources/<id>/file/<name>`). |
 
-No batch API, no append primitive, and no way to set `tags`/`description` over MCP. Write tags
-in the UI, or encode categories in folder names / the first line of the note.
+No batch API and no append primitive. `description` (≤250 chars) and `tags`
+(comma-separated, ≤250 chars) are writable through `create_note`/`update_note`.
+
+## Tokens on REST
+
+The same token authenticates the REST content API — useful for CLIs and scripts without an MCP
+client: `/api/nodes…` (read/write/search/DQL), `POST /api/resources` and
+`/api/resources/{id}/file…`, and `GET /api/users/@me`. Account, token-management, admin,
+backup and plugin routes reject tokens (403); they need the browser session.
 
 ## Safe write workflow
 

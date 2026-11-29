@@ -315,15 +315,27 @@ async fn main() {
         )
         .route("/api/nodes/containers", get(routes::nodes::list_containers))
         .route("/api/nodes/roots", get(routes::nodes::list_roots))
-        .route("/api/nodes/{nodeId}/children", get(routes::nodes::list_children))
-        .route("/api/nodes/{nodeId}/ancestors", get(routes::nodes::list_ancestors))
-        .route("/api/nodes/{nodeId}/neighbors", get(routes::nodes::list_neighbors))
+        .route(
+            "/api/nodes/{nodeId}/children",
+            get(routes::nodes::list_children),
+        )
+        .route(
+            "/api/nodes/{nodeId}/ancestors",
+            get(routes::nodes::list_ancestors),
+        )
+        .route(
+            "/api/nodes/{nodeId}/neighbors",
+            get(routes::nodes::list_neighbors),
+        )
         .route("/api/nodes/flat", get(routes::nodes::list_flat))
         .route("/api/nodes/stats", get(routes::nodes::node_stats))
         .route("/api/nodes/activity", get(routes::nodes::node_activity))
         .route("/api/nodes/tags", get(routes::nodes::node_tags))
         .route("/api/nodes/refs", get(routes::nodes::node_refs))
-        .route("/api/nodes/{nodeId}/refs", get(routes::nodes::node_refs_one))
+        .route(
+            "/api/nodes/{nodeId}/refs",
+            get(routes::nodes::node_refs_one),
+        )
         .route("/api/nodes/search", get(routes::nodes::search))
         .route("/api/nodes/search/meta", get(routes::nodes::meta_search))
         .route("/api/nodes/query", post(routes::dql::query))
@@ -450,8 +462,9 @@ async fn main() {
         )
         .route("/api/users/@me", get(routes::users::get_me))
         .route("/api/users/@me/quota", get(routes::users::get_my_quota))
-        // MCP API tokens (spec features/mcp-server.md): session-authenticated
-        // management for bearer tokens used by the /api/mcp endpoint.
+        // MCP API tokens (spec features/mcp-server.md): management stays
+        // session-cookie only (tokens cannot mint tokens); the tokens
+        // authenticate /api/mcp and the REST content paths a CLI needs.
         .route(
             "/api/users/@me/api-tokens",
             get(routes::api_tokens::list_tokens).post(routes::api_tokens::create_token),

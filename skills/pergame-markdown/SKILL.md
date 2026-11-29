@@ -30,9 +30,9 @@ related: [auth, storage]
 ---
 ```
 
-Title/description/tags are node fields, not frontmatter. Over MCP you can read
-`description`/`tags` but `create_note`/`update_note` only set `name`/`content` — tags and
-description are edited in the UI.
+Title/description/tags are node fields, not frontmatter. `create_note` and `update_note`
+accept `description` and `tags` (comma-separated; ≤250 characters each; pass an empty string to
+clear them).
 
 ## Text
 

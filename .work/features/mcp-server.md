@@ -69,3 +69,9 @@
 - ~~速率限制/审计日志~~ → **速率限制不做;审计记 `logs` 表**(`mcp.token.*` 创建/吊销、`mcp.tool.*` 四写操作)。
 - ~~delete 是否要求二次确认参数~~ → **不要**;软删可恢复,响应回计数即确认。
 
+
+## 2026-11-30 增补(用户指令)
+
+- **`create_note` / `update_note` 接受 `description` 与 `tags`**:与 REST 同校验(各 ≤250 字符),更新时空串即清空;`update_note` 的「nothing to update」判定同步纳入这两个字段。
+- **API token 同时认证 REST 内容面**(CLI 需求):`AuthUser` 提取器先看 `Authorization: Bearer pgm_…`,再回落 cookie。token 只允许内容路径 —— `/api/nodes…`、`POST /api/resources` 与 `/api/resources/{uuid}/file…`、`GET /api/users/@me`;账号、token 管理、admin、backup、插件路由一律 403(必须 session cookie),避免泄露 token 后提权/改密。`last_used_timestamp` 每 token 每分钟最多写一次。
+- 代码位置:`src/auth/token.rs`(token 原语 + 路径白名单 + 单测)、`src/auth/middleware.rs`(bearer 优先)、`src/mcp/{mod,server}.rs`。

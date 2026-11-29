@@ -70,6 +70,10 @@ pub struct CreateNoteArgs {
     pub name: String,
     /// Markdown source.
     pub content: Option<String>,
+    /// Short description (≤250 characters).
+    pub description: Option<String>,
+    /// Comma-separated tags (≤250 characters), e.g. `project, decision`.
+    pub tags: Option<String>,
 }
 
 #[derive(Debug, Deserialize, rmcp::schemars::JsonSchema)]
@@ -81,6 +85,11 @@ pub struct UpdateNoteArgs {
     pub content: Option<String>,
     /// New title (omit to leave unchanged).
     pub name: Option<String>,
+    /// New description (≤250 characters). Pass an empty string to clear it.
+    pub description: Option<String>,
+    /// New comma-separated tags (≤250 characters). Pass an empty string to
+    /// clear them.
+    pub tags: Option<String>,
 }
 
 #[derive(Debug, Deserialize, rmcp::schemars::JsonSchema)]
@@ -152,6 +161,27 @@ fn parse_id(raw: &str) -> Result<Uuid, McpError> {
             None,
         )
     })
+}
+
+/// Trimmed value; omitted and empty strings both mean "no value".
+fn optional_text(value: Option<String>) -> Option<String> {
+    value
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Mirrors the REST validation (`max=250`) for description and tags.
+fn check_text_len(label: &str, value: Option<&str>, max: usize) -> Result<(), McpError> {
+    if let Some(v) = value
+        && v.chars().count() > max
+    {
+        return Err(McpError::new(
+            rmcp::model::ErrorCode::INVALID_PARAMS,
+            format!("{label} must be at most {max} characters"),
+            None,
+        ));
+    }
+    Ok(())
 }
 
 fn text<T: serde::Serialize>(value: &T) -> Result<CallToolResult, McpError> {
@@ -323,7 +353,9 @@ impl PergameMcp {
                 })
             })
             .collect();
-        text(&serde_json::json!({ "parent_id": parent, "children": children, "total": total, "offset": offset, "limit": limit }))
+        text(
+            &serde_json::json!({ "parent_id": parent, "children": children, "total": total, "offset": offset, "limit": limit }),
+        )
     }
 
     #[tool(description = "Read one node: markdown content, name, role, parent_id and timestamps.")]
@@ -532,14 +564,18 @@ impl PergameMcp {
             }
             _ => None,
         };
+        let description = optional_text(args.description);
+        let tags = optional_text(args.tags);
+        check_text_len("description", description.as_deref(), 250)?;
+        check_text_len("tags", tags.as_deref(), 250)?;
 
         let id = crate::types::new_id();
         let now = node_repo::now_ms();
         let write = node_repo::NodeWrite {
             parent_id: parent,
             name: name.clone(),
-            description: None,
-            tags: None,
+            description: description.clone(),
+            tags: tags.clone(),
             role: 3, // document
             color: None,
             icon: None,
@@ -569,6 +605,8 @@ impl PergameMcp {
         text(&serde_json::json!({
             "id": id,
             "name": name,
+            "description": description,
+            "tags": tags,
             "parent_id": parent,
             "created_timestamp": now,
         }))
@@ -639,9 +677,8 @@ impl PergameMcp {
         }))
     }
 
-
     #[tool(
-        description = "Update a node's title and/or (documents only) markdown content. Omitted fields stay unchanged. Resources accept renames only; re-upload to replace file bytes. Requires write access."
+        description = "Update a node's title, description, tags and/or (documents only) markdown content. Omitted fields stay unchanged; an empty description/tags clears them. Resources accept renames only; re-upload to replace file bytes. Requires write access."
     )]
     async fn update_note(
         &self,
@@ -651,10 +688,14 @@ impl PergameMcp {
         let (mcp, actor) = self.actor(&ctx)?;
         self.ensure_writable().await?;
 
-        if args.content.is_none() && args.name.is_none() {
+        if args.content.is_none()
+            && args.name.is_none()
+            && args.description.is_none()
+            && args.tags.is_none()
+        {
             return Err(McpError::new(
                 rmcp::model::ErrorCode::INVALID_PARAMS,
-                "nothing to update: pass content and/or name",
+                "nothing to update: pass content, name, description and/or tags",
                 None,
             ));
         }
@@ -687,6 +728,14 @@ impl PergameMcp {
             // open; drop it so the next render is authoritative.
             write.content_compiled = None;
         }
+        if let Some(description) = args.description {
+            write.description = optional_text(Some(description));
+        }
+        if let Some(tags) = args.tags {
+            write.tags = optional_text(Some(tags));
+        }
+        check_text_len("description", write.description.as_deref(), 250)?;
+        check_text_len("tags", write.tags.as_deref(), 250)?;
 
         let now = node_repo::now_ms();
         node_repo::update(&self.state.db, node.id, &write, now)
@@ -703,6 +752,8 @@ impl PergameMcp {
         text(&serde_json::json!({
             "id": node.id,
             "name": write.name,
+            "description": write.description,
+            "tags": write.tags,
             "parent_id": write.parent_id,
             "updated_timestamp": now,
         }))
@@ -818,13 +869,15 @@ impl PergameMcp {
             (Some(text), None) => text.into_bytes(),
             (None, Some(b64)) => {
                 use base64::Engine;
-                base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| {
-                    McpError::new(
-                        rmcp::model::ErrorCode::INVALID_PARAMS,
-                        "content_base64 is not valid base64",
-                        None,
-                    )
-                })?
+                base64::engine::general_purpose::STANDARD
+                    .decode(b64.trim())
+                    .map_err(|_| {
+                        McpError::new(
+                            rmcp::model::ErrorCode::INVALID_PARAMS,
+                            "content_base64 is not valid base64",
+                            None,
+                        )
+                    })?
             }
             (None, None) => {
                 return Err(McpError::new(
@@ -908,7 +961,12 @@ impl PergameMcp {
         let mut remote_url: Option<String> = None;
         if let Some(bed) = crate::imgbed::Imgbed::from_config()
             && crate::routes::resources::upload::is_media_mime(&mime)
-            && crate::routes::resources::upload::imgbed_private_ok(&self.state, actor.user_id, parent).await
+            && crate::routes::resources::upload::imgbed_private_ok(
+                &self.state,
+                actor.user_id,
+                parent,
+            )
+            .await
         {
             match bed.upload(&bytes, &filename, &mime).await {
                 Ok(url) => {
@@ -931,10 +989,7 @@ impl PergameMcp {
                 .await
                 .map_err(mcp_error)?;
             if let Some(obj) = metadata_json.as_object_mut() {
-                obj.insert(
-                    "content_sha256".into(),
-                    serde_json::Value::String(sha),
-                );
+                obj.insert("content_sha256".into(), serde_json::Value::String(sha));
             }
         }
         let metadata = metadata_json;
@@ -954,7 +1009,11 @@ impl PergameMcp {
             display: None,
             node_order: None,
             content: Some(filename.clone()),
-            content_compiled: Some(remote_url.clone().unwrap_or_else(|| transformed_path.clone())),
+            content_compiled: Some(
+                remote_url
+                    .clone()
+                    .unwrap_or_else(|| transformed_path.clone()),
+            ),
             size: Some(bytes.len() as i64),
             metadata: Some(metadata),
         };
@@ -966,7 +1025,10 @@ impl PergameMcp {
             &self.state.db,
             Some(actor.user_id),
             "mcp.tool.upload_resource",
-            &format!("uploaded resource {id} ({filename}, token {})", mcp.token_id),
+            &format!(
+                "uploaded resource {id} ({filename}, token {})",
+                mcp.token_id
+            ),
         )
         .await;
 
@@ -1047,5 +1109,39 @@ mod tests {
     fn text_wraps_json() {
         let out = text(&serde_json::json!({"a": 1})).unwrap();
         assert_eq!(out.content.len(), 1);
+    }
+
+    #[test]
+    fn optional_text_trims_and_clears() {
+        assert_eq!(optional_text(Some("  x  ".into())), Some("x".into()));
+        assert_eq!(optional_text(Some("   ".into())), None);
+        assert_eq!(optional_text(None), None);
+    }
+
+    #[test]
+    fn description_and_tags_are_validated_like_rest() {
+        assert!(check_text_len("tags", Some(&"t".repeat(250)), 250).is_ok());
+        assert!(check_text_len("tags", Some(&"t".repeat(251)), 250).is_err());
+        assert!(check_text_len("description", None, 250).is_ok());
+    }
+
+    #[test]
+    fn create_and_update_args_accept_description_and_tags() {
+        let create: CreateNoteArgs = serde_json::from_value(serde_json::json!({
+            "name": "note",
+            "description": "summary",
+            "tags": "project, decision"
+        }))
+        .unwrap();
+        assert_eq!(create.description.as_deref(), Some("summary"));
+        assert_eq!(create.tags.as_deref(), Some("project, decision"));
+
+        let update: UpdateNoteArgs = serde_json::from_value(serde_json::json!({
+            "id": Uuid::now_v7().to_string(),
+            "tags": ""
+        }))
+        .unwrap();
+        assert_eq!(update.tags.as_deref(), Some(""));
+        assert!(update.description.is_none());
     }
 }

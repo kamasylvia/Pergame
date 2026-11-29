@@ -40,5 +40,7 @@ a per-platform binary, so the skill only references it by command name.
 
 - `pergame-markdown` works offline; no instance needed.
 - `pergame-mcp` / `pergame-memory`: a reachable Pergame instance and a personal API token
-  (Settings → Tools → API tokens). The token acts as you — it can reach exactly what you can.
+  (Settings → Tools → API tokens). The token acts as you — it can reach exactly what you can,
+  over MCP and over the REST content API (`/api/nodes…`, resource upload/file reads). Account,
+  token-management, admin, backup and plugin routes stay session-only.
 - Never paste tokens into a note. Keep them in the agent's MCP config or environment.

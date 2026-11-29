@@ -16,13 +16,16 @@
 //!
 //! Authorization is the normal permission layer: every tool acts as the token
 //! owner (`Actor`), so MCP is never a privilege-escalation channel.
+//!
+//! The token primitives live in `auth::token` because the REST content API
+//! accepts the same `pgm_` tokens (CLI use); account and admin routes do not.
 
 pub mod server;
 
 use std::sync::Arc;
 
 use axum::extract::{Request, State};
-use axum::http::{StatusCode, header};
+use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use rmcp::model::{ErrorCode, ErrorData};
@@ -31,17 +34,11 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 
-/// Prefix so a leaked token is recognisable in logs and secret scanners.
-pub const TOKEN_PREFIX: &str = "pgm_";
-
-/// The acting identity for one MCP request, injected by `bearer_middleware`
-/// and consumed by tool handlers.
-#[derive(Debug, Clone, Copy)]
-pub struct McpActor {
-    pub user_id: Uuid,
-    pub role: i32,
-    pub token_id: Uuid,
-}
+// Token primitives live in `auth::token`: REST accepts the same `pgm_` tokens
+// on content paths, so the MCP module only re-exports them.
+pub use crate::auth::token::{
+    ApiTokenActor as McpActor, TOKEN_PREFIX, generate_token, hash_token, resolve_token, touch_token,
+};
 
 /// State for the bearer middleware (kept separate from `AppState` so the
 /// layer's state type stays independent of the router's).
@@ -51,42 +48,6 @@ pub struct McpAuthState {
 }
 
 // ---------------------------------------------------------------- tokens
-
-/// Mints a new token: `(plaintext, sha256_hex)`. The plaintext is returned to
-/// the user once and never persisted.
-///
-/// # Examples
-///
-/// ```
-/// use pergame_rs::mcp::{TOKEN_PREFIX, generate_token, hash_token};
-///
-/// let (plaintext, hash) = generate_token();
-/// assert!(plaintext.starts_with(TOKEN_PREFIX));
-/// assert_eq!(hash.len(), 64);
-/// assert_eq!(hash_token(&plaintext), hash);
-/// ```
-pub fn generate_token() -> (String, String) {
-    use base64::Engine as _;
-    use rand::RngExt;
-
-    let mut bytes = [0u8; 32];
-    rand::rng().fill(&mut bytes);
-    let plaintext = format!(
-        "{TOKEN_PREFIX}{}",
-        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
-    );
-    let hash = hash_token(&plaintext);
-    (plaintext, hash)
-}
-
-/// SHA-256 hex of the presented token — the only form the database holds.
-pub fn hash_token(token: &str) -> String {
-    use sha2::{Digest, Sha256};
-
-    let mut h = Sha256::new();
-    h.update(token.as_bytes());
-    hex::encode(h.finalize())
-}
 
 #[derive(Debug, sqlx::FromRow)]
 /// One `api_tokens` row (hash excluded from all serialization).
@@ -168,34 +129,6 @@ pub async fn delete_token(db: &PgPool, user_id: Uuid, id: Uuid) -> Result<bool, 
     Ok(res.rows_affected() > 0)
 }
 
-/// Resolves a presented token to its owner and user role.
-pub async fn resolve_token(db: &PgPool, token: &str) -> Result<Option<McpActor>, sqlx::Error> {
-    let hash = hash_token(token);
-    let row: Option<(Uuid, Uuid, i32)> = sqlx::query_as(
-        "SELECT t.id, t.user_id, u.role
-         FROM api_tokens t JOIN users u ON u.id = t.user_id
-         WHERE t.token_hash = $1",
-    )
-    .bind(&hash)
-    .fetch_optional(db)
-    .await?;
-    Ok(row.map(|(token_id, user_id, role)| McpActor {
-        user_id,
-        role,
-        token_id,
-    }))
-}
-
-/// Write-on-use `last_used_timestamp` (best effort: a failed touch must not
-/// fail the request).
-pub async fn touch_token(db: &PgPool, token_id: Uuid) {
-    let _ = sqlx::query("UPDATE api_tokens SET last_used_timestamp = $1 WHERE id = $2")
-        .bind(crate::auth::service::now_ms())
-        .bind(token_id)
-        .execute(db)
-        .await;
-}
-
 /// Audit row in `logs` (the table existed but nothing wrote to it yet; MCP
 /// token creation/revocation and write tools are the first producers).
 pub async fn audit(db: &PgPool, user_id: Option<Uuid>, action: &str, message: &str) {
@@ -214,19 +147,6 @@ pub async fn audit(db: &PgPool, user_id: Option<Uuid>, action: &str, message: &s
 
 // ---------------------------------------------------------------- auth
 
-fn bearer_token(headers: &axum::http::HeaderMap) -> Option<&str> {
-    let raw = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
-    let token = raw
-        .strip_prefix("Bearer ")
-        .or_else(|| raw.strip_prefix("bearer "))?;
-    let token = token.trim();
-    if token.starts_with(TOKEN_PREFIX) && token.len() > TOKEN_PREFIX.len() {
-        Some(token)
-    } else {
-        None
-    }
-}
-
 /// axum middleware in front of the MCP service: a valid API token or 401.
 /// Same error envelope shape as `AuthUser`'s rejection so clients see one
 /// contract across the API.
@@ -242,7 +162,7 @@ pub async fn bearer_middleware(
     if !is_mcp_path(req.uri().path()) {
         return next.run(req).await;
     }
-    let Some(token) = bearer_token(&headers) else {
+    let Some(token) = crate::auth::token::api_token(&headers) else {
         return unauthorized();
     };
     match resolve_token(&state.db, token).await {
@@ -343,6 +263,7 @@ pub fn actor_of(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::http::header;
 
     #[test]
     fn tokens_are_prefixed_and_hash_is_stable() {
@@ -385,19 +306,17 @@ mod tests {
 
     #[test]
     fn bearer_parsing_requires_the_prefix() {
+        use crate::auth::token::api_token;
         let mut headers = axum::http::HeaderMap::new();
-        assert!(bearer_token(&headers).is_none());
+        assert!(api_token(&headers).is_none());
         headers.insert(header::AUTHORIZATION, "Bearer nope".parse().unwrap());
-        assert!(
-            bearer_token(&headers).is_none(),
-            "unprefixed tokens rejected"
-        );
+        assert!(api_token(&headers).is_none(), "unprefixed tokens rejected");
         let (plain, _) = generate_token();
         headers.insert(
             header::AUTHORIZATION,
             format!("Bearer {plain}").parse().unwrap(),
         );
-        assert_eq!(bearer_token(&headers), Some(plain.as_str()));
+        assert_eq!(api_token(&headers), Some(plain.as_str()));
     }
 
     #[test]

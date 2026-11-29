@@ -29,6 +29,7 @@ docker compose -f docker-compose.dev.yml up   # 前后端 dev 容器(带挂载)
 
 | 日期 | 决策 |
 |---|---|
+| 2026-11-30 | **API token 扩展:MCP 可写 `description`/`tags` + token 认证 REST 内容面**:`create_note`/`update_note` 增加这两个字段(≤250 字符,REST 同校验;空串清空)。token 从「只认 `/api/mcp`」扩到 REST 内容路径(`/api/nodes…` 除 permissions/invitations、`POST /api/resources` 与 `/api/resources/{uuid}/file…`、`GET /api/users/@me`),账号/token 管理/admin/backup/插件路由仍仅 session cookie —— 泄露 token 不能造 token、改密或提权;显式 Bearer 不回退 cookie;`last_used` 每 token 每分钟最多写一次。实现:`src/auth/token.rs` + `auth/middleware.rs` |
 | 2026-11-30 | **Agent 接入 = MCP first,技能包落在本仓 `skills/`**:P0 交付 `pergame-markdown` / `pergame-mcp` / `pergame-memory` 三个 Agent Skills(遵循 agentskills.io 规范),云(PostgreSQL+S3)为唯一真源,不做 Obsidian 式本地 vault;插件系统是浏览器侧,不承担 agent 接入;CLI(P2)另立独立包,skill 目录可带 `scripts/` 但分发平台二进制不做。技能文档:方言(`#<uuid>` 内链、`:::` 容器、`dataview/children/recent` 块)、MCP 10 工具契约、多 Agent 共享记忆约定 |
 | 2026-11-29 | **项目管理切 issues-as-memory(全局 §3.0 四步迁移落地)**:Ledger issue `Development ledger`(#31,pinned)= backlog/教训一行索引/运维约束;存量批次补 record issues #20–#28(完结即关),剩余工作立 open issue #29(插件系统剩余)、#30(部署验证欠账);`.work/TODO.md` / `LESSONS.md` / `pergame-infra/GOAL-STATE.md` 标注 moved 并停写,新教训入归属 issue 评论 |
 | 2026-11-07 | **数据库 MySQL → PostgreSQL 不在 Go 层做**,随 Rust 后端重写一并落地(全新空库,不做数据迁移)。调研报告:`.work/rust-migration/RESEARCH.md` |
