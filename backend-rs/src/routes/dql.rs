@@ -39,7 +39,9 @@ pub async fn query(
         return Err(ApiError::BadRequest("query must not be empty".into()));
     }
     if input.query.len() > 4096 {
-        return Err(ApiError::BadRequest("query too long (max 4096 chars)".into()));
+        return Err(ApiError::BadRequest(
+            "query too long (max 4096 chars)".into(),
+        ));
     }
     let q = dql::parse(&input.query).map_err(ApiError::BadRequest)?;
     let folders = resolve_folders(&state, auth.user_id(), &q).await?;
@@ -94,10 +96,11 @@ async fn resolve_folders(
             continue;
         }
         if let dql::Source::Folder(path) = src
-            && !out.contains_key(path) {
-                let id = node_repo::resolve_folder_path(&state.db, user_id, path).await?;
-                out.insert(path.clone(), id);
-            }
+            && !out.contains_key(path)
+        {
+            let id = node_repo::resolve_folder_path(&state.db, user_id, path).await?;
+            out.insert(path.clone(), id);
+        }
     }
     Ok(out)
 }

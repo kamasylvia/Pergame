@@ -90,9 +90,10 @@ pub fn table_column(field: &str) -> Option<String> {
         return Some(col.to_string());
     }
     if let Some(key) = field.strip_prefix("metadata.")
-        && is_ident(key) {
-            return Some(format!("n.metadata->>'{key}'"));
-        }
+        && is_ident(key)
+    {
+        return Some(format!("n.metadata->>'{key}'"));
+    }
     None
 }
 
@@ -108,9 +109,10 @@ fn check_field(field: &str) -> Result<(), String> {
         return Ok(());
     }
     if let Some(key) = field.strip_prefix("metadata.")
-        && is_ident(key) {
-            return Ok(());
-        }
+        && is_ident(key)
+    {
+        return Ok(());
+    }
     Err(format!("unknown field '{field}'"))
 }
 
@@ -229,7 +231,11 @@ fn lex(src: &str) -> Result<Vec<Tok>, String> {
             }
             '#' => {
                 let mut j = i + 1;
-                while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_' || b[j] == b'-' || b[j] == b'/')
+                while j < b.len()
+                    && (b[j].is_ascii_alphanumeric()
+                        || b[j] == b'_'
+                        || b[j] == b'-'
+                        || b[j] == b'/')
                 {
                     j += 1;
                 }
@@ -244,21 +250,29 @@ fn lex(src: &str) -> Result<Vec<Tok>, String> {
                     toks.push(Tok::Duration(ms));
                     i += len;
                 } else {
-                    return Err(format!("bad duration near '{}'", &src[i..(i + 8).min(src.len())]));
+                    return Err(format!(
+                        "bad duration near '{}'",
+                        &src[i..(i + 8).min(src.len())]
+                    ));
                 }
             }
-            _ if c.is_ascii_digit() || (c == '.' && b.get(i + 1).is_some_and(|d| d.is_ascii_digit())) => {
+            _ if c.is_ascii_digit()
+                || (c == '.' && b.get(i + 1).is_some_and(|d| d.is_ascii_digit())) =>
+            {
                 let mut j = i;
                 while j < b.len() && (b[j].is_ascii_digit() || b[j] == b'.') {
                     j += 1;
                 }
-                let n: f64 = src[i..j].parse().map_err(|_| format!("bad number '{}'", &src[i..j]))?;
+                let n: f64 = src[i..j]
+                    .parse()
+                    .map_err(|_| format!("bad number '{}'", &src[i..j]))?;
                 toks.push(Tok::Num(n));
                 i = j;
             }
             _ if c.is_ascii_alphabetic() || c == '_' => {
                 let mut j = i;
-                while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_' || b[j] == b'.') {
+                while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_' || b[j] == b'.')
+                {
                     j += 1;
                 }
                 toks.push(Tok::Word(src[i..j].to_string()));
@@ -345,7 +359,9 @@ impl<'a> Cursor<'a> {
                     _ => Err("expected ')'".into()),
                 }
             }
-            Some(Tok::Word(w)) if w.eq_ignore_ascii_case("contains") || w.eq_ignore_ascii_case("startswith") => {
+            Some(Tok::Word(w))
+                if w.eq_ignore_ascii_case("contains") || w.eq_ignore_ascii_case("startswith") =>
+            {
                 let func = w.to_ascii_lowercase();
                 self.next();
                 if !matches!(self.next(), Some(Tok::LParen)) {
@@ -448,7 +464,11 @@ pub fn parse(src: &str) -> Result<Query, String> {
             }
             Output::Table(cols)
         }
-        other => return Err(format!("query must start with LIST or TABLE, got {other:?}")),
+        other => {
+            return Err(format!(
+                "query must start with LIST or TABLE, got {other:?}"
+            ));
+        }
     };
     // Optional FROM.
     let mut sources = Vec::new();
@@ -500,15 +520,18 @@ pub fn parse(src: &str) -> Result<Query, String> {
     if matches!(toks.get(i), Some(t) if word_is(t, "where")) {
         i += 1;
         let mut j = i;
-        while j < toks.len()
-            && !matches!(&toks[j], t if word_is(t, "sort") || word_is(t, "limit"))
+        while j < toks.len() && !matches!(&toks[j], t if word_is(t, "sort") || word_is(t, "limit"))
         {
             j += 1;
         }
         if j == i {
             return Err("empty WHERE".into());
         }
-        let mut cur = Cursor { toks: &toks[i..j], pos: 0, depth: 0 };
+        let mut cur = Cursor {
+            toks: &toks[i..j],
+            pos: 0,
+            depth: 0,
+        };
         filter = Some(cur.parse_or()?);
         if cur.pos != j - i {
             return Err("trailing tokens in WHERE".into());
@@ -528,9 +551,7 @@ pub fn parse(src: &str) -> Result<Query, String> {
         };
         i += 1;
         let desc = matches!(toks.get(i), Some(t) if word_is(t, "desc"));
-        if desc
-            || matches!(toks.get(i), Some(t) if word_is(t, "asc"))
-        {
+        if desc || matches!(toks.get(i), Some(t) if word_is(t, "asc")) {
             i += 1;
         }
         sort = Some((field, desc));
@@ -608,7 +629,14 @@ fn expr_uses_viewed(e: &Expr) -> bool {
     }
 }
 
-fn sql_cmp(field: &str, op: &str, v: &Value, now_ms: i64, next: &mut usize, out: &mut Vec<BoundValue>) -> String {
+fn sql_cmp(
+    field: &str,
+    op: &str,
+    v: &Value,
+    now_ms: i64,
+    next: &mut usize,
+    out: &mut Vec<BoundValue>,
+) -> String {
     let col = sql_field(field);
     let is_ts =
         field == "created_timestamp" || field == "updated_timestamp" || field == "viewed_timestamp";
@@ -630,12 +658,11 @@ fn sql_cmp(field: &str, op: &str, v: &Value, now_ms: i64, next: &mut usize, out:
         }
         Value::Str(s) => {
             // Timestamps also accept plain numbers as strings ("1794000000000").
-            if is_num_col
-                && let Ok(n) = s.parse::<i64>() {
-                    *next += 1;
-                    out.push(BoundValue::I64(n));
-                    return format!("{col} {op} ${}", *next);
-                }
+            if is_num_col && let Ok(n) = s.parse::<i64>() {
+                *next += 1;
+                out.push(BoundValue::I64(n));
+                return format!("{col} {op} ${}", *next);
+            }
             *next += 1;
             out.push(BoundValue::Str(s.clone()));
             format!("{col} {op} ${}", *next)
@@ -646,10 +673,18 @@ fn sql_cmp(field: &str, op: &str, v: &Value, now_ms: i64, next: &mut usize, out:
 fn sql_expr(e: &Expr, now_ms: i64, next: &mut usize, out: &mut Vec<BoundValue>) -> String {
     match e {
         Expr::And(a, b) => {
-            format!("({} AND {})", sql_expr(a, now_ms, next, out), sql_expr(b, now_ms, next, out))
+            format!(
+                "({} AND {})",
+                sql_expr(a, now_ms, next, out),
+                sql_expr(b, now_ms, next, out)
+            )
         }
         Expr::Or(a, b) => {
-            format!("({} OR {})", sql_expr(a, now_ms, next, out), sql_expr(b, now_ms, next, out))
+            format!(
+                "({} OR {})",
+                sql_expr(a, now_ms, next, out),
+                sql_expr(b, now_ms, next, out)
+            )
         }
         Expr::Not(a) => format!("(NOT {})", sql_expr(a, now_ms, next, out)),
         Expr::Eq(f, v) => sql_cmp(f, "=", v, now_ms, next, out),
@@ -726,7 +761,10 @@ pub fn plan(
             Source::Tag(tag) => {
                 next += 1;
                 bindings.push(BoundValue::Str(format!("%,{tag},%")));
-                let _ = write!(sql, " AND (',' || REPLACE(COALESCE(n.tags,''), ' ', '') || ',') LIKE ${next}");
+                let _ = write!(
+                    sql,
+                    " AND (',' || REPLACE(COALESCE(n.tags,''), ' ', '') || ',') LIKE ${next}"
+                );
             }
         }
     }
@@ -765,7 +803,10 @@ mod tests {
 
     #[test]
     fn list_from_tag_with_duration() {
-        let q = parse("LIST FROM #active WHERE updated_timestamp > -7d SORT updated_timestamp DESC LIMIT 20").unwrap();
+        let q = parse(
+            "LIST FROM #active WHERE updated_timestamp > -7d SORT updated_timestamp DESC LIMIT 20",
+        )
+        .unwrap();
         assert_eq!(q.output, Output::List);
         assert_eq!(q.sources, vec![Source::Tag("active".into())]);
         assert_eq!(q.limit, 20);
@@ -774,13 +815,19 @@ mod tests {
         assert!(p.sql.contains("COALESCE(n.tags,'')"), "{}", p.sql);
         assert!(p.sql.contains("n.updated_timestamp > $"), "{}", p.sql);
         assert_eq!(p.bindings.len(), 3); // tag + cutoff + limit
-        assert_eq!(p.bindings[1], BoundValue::I64(1_000_000_000_000 - 7 * 86_400_000));
+        assert_eq!(
+            p.bindings[1],
+            BoundValue::I64(1_000_000_000_000 - 7 * 86_400_000)
+        );
     }
 
     #[test]
     fn table_multi_source_and_or() {
         let q = parse("TABLE name, metadata.status FROM \"Projects\", #active WHERE contains(name, \"plan\") OR metadata.status = \"todo\"").unwrap();
-        assert_eq!(q.output, Output::Table(vec!["name".into(), "metadata.status".into()]));
+        assert_eq!(
+            q.output,
+            Output::Table(vec!["name".into(), "metadata.status".into()])
+        );
         assert_eq!(q.sources.len(), 2);
         let mut folders = HashMap::new();
         let id = uuid::Uuid::now_v7();
@@ -789,7 +836,11 @@ mod tests {
         assert!(p.sql.contains("WITH RECURSIVE sub"), "{}", p.sql);
         assert!(p.sql.contains("n.metadata->>'status'"), "{}", p.sql);
         assert!(p.sql.contains(" OR "), "{}", p.sql);
-        assert!(p.bindings.iter().any(|b| *b == BoundValue::Str(id.to_string())));
+        assert!(
+            p.bindings
+                .iter()
+                .any(|b| *b == BoundValue::Str(id.to_string()))
+        );
     }
 
     #[test]
@@ -857,7 +908,11 @@ mod tests {
         // No folders map needed: the planner binds the id directly.
         let p = plan(&q, &no_folders(), 0);
         assert!(p.sql.contains("n.parent_id = $"), "{}", p.sql);
-        assert!(p.bindings.iter().any(|b| *b == BoundValue::Str(id.to_string())));
+        assert!(
+            p.bindings
+                .iter()
+                .any(|b| *b == BoundValue::Str(id.to_string()))
+        );
         assert!(parse("LIST FROM \"id:nope\"").is_err());
     }
 
@@ -881,6 +936,9 @@ mod tests {
         let p = plan(&q, &no_folders(), 1_000_000_000_000);
         assert!(p.sql.contains("LEFT JOIN node_views v"), "{}", p.sql);
         assert!(p.sql.contains("v.viewed_at > $"), "{}", p.sql);
-        assert_eq!(p.bindings[0], BoundValue::I64(1_000_000_000_000 - 7 * 86_400_000));
+        assert_eq!(
+            p.bindings[0],
+            BoundValue::I64(1_000_000_000_000 - 7 * 86_400_000)
+        );
     }
 }

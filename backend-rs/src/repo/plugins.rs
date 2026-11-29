@@ -178,7 +178,12 @@ pub async fn owned_prefixes(pool: &PgPool, user_id: Uuid) -> Result<Vec<String>,
 }
 
 /// Enable/disable one row by surrogate key.
-pub async fn set_enabled(pool: &PgPool, seq: i64, enabled: bool, now: i64) -> Result<bool, sqlx::Error> {
+pub async fn set_enabled(
+    pool: &PgPool,
+    seq: i64,
+    enabled: bool,
+    now: i64,
+) -> Result<bool, sqlx::Error> {
     sqlx::query("UPDATE plugins SET enabled = $2, updated_timestamp = $3 WHERE seq = $1")
         .bind(seq)
         .bind(enabled)

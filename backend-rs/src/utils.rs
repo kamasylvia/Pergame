@@ -357,7 +357,10 @@ mod code_ext_tests {
         assert_eq!(guess_mime("clip.mov"), Some("video/quicktime"));
         assert_eq!(guess_mime("s.aac"), Some("audio/aac"));
         assert_eq!(guess_mime("doc.pdf"), Some("application/pdf"));
-        assert_eq!(guess_mime("s.xlsx"), Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+        assert_eq!(
+            guess_mime("s.xlsx"),
+            Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        );
         assert_eq!(guess_mime("a.zip"), Some("application/zip"));
         assert_eq!(guess_mime("n.csv"), Some("text/csv"));
         assert_eq!(guess_mime("blob.bin"), None);

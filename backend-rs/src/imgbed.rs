@@ -180,8 +180,11 @@ mod tests {
             Some("/file/a.png")
         );
         assert_eq!(
-            parse_src(r#"{"data":{"links":{"url":"https://x/y.png"}}}"#, "data.links.url")
-                .as_deref(),
+            parse_src(
+                r#"{"data":{"links":{"url":"https://x/y.png"}}}"#,
+                "data.links.url"
+            )
+            .as_deref(),
             Some("https://x/y.png")
         );
         assert_eq!(

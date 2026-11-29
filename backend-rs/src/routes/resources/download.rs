@@ -389,11 +389,7 @@ async fn serve_remote(
         .header(header::CONTENT_TYPE, obj.mime.clone())
         .header(header::ACCEPT_RANGES, "bytes")
         .header(header::CACHE_CONTROL, "private, no-cache");
-    for name in [
-        header::CONTENT_LENGTH,
-        header::CONTENT_RANGE,
-        header::ETAG,
-    ] {
+    for name in [header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ETAG] {
         if let Some(v) = resp.headers().get(&name) {
             builder = builder.header(name, v);
         }
@@ -697,7 +693,10 @@ mod tests {
             "content_sha256": traversal,
         });
         let obj = object_ref(&node(Some(meta))).unwrap();
-        assert!(obj.sha.is_none(), "non-hex sha must not reach the cache path");
+        assert!(
+            obj.sha.is_none(),
+            "non-hex sha must not reach the cache path"
+        );
         // A real sha survives.
         let good = serde_json::json!({
             "transformed_path": "u/abc.txt",

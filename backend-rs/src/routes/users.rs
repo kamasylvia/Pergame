@@ -228,7 +228,9 @@ pub async fn delete_user(
         storage.delete_user_prefix(uid).await;
         // Own plugin artifacts (global rows are untouched; the DB rows
         // cascade with the user).
-        let prefixes = crate::repo::plugins::owned_prefixes(&state.db, uid).await.unwrap_or_default();
+        let prefixes = crate::repo::plugins::owned_prefixes(&state.db, uid)
+            .await
+            .unwrap_or_default();
         for prefix in prefixes {
             storage.delete_prefix(&prefix).await;
         }

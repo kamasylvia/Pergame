@@ -147,7 +147,11 @@ fn is_safe_css_value(value: &str) -> bool {
         return false;
     }
     value.chars().all(|c| {
-        c.is_ascii_alphanumeric() || matches!(c, '#' | '(' | ')' | ',' | '.' | '%' | '/' | '+' | '-' | '*' | '_' | ' ')
+        c.is_ascii_alphanumeric()
+            || matches!(
+                c,
+                '#' | '(' | ')' | ',' | '.' | '%' | '/' | '+' | '-' | '*' | '_' | ' '
+            )
     })
 }
 
@@ -261,7 +265,9 @@ pub fn validate(raw: &Value) -> Result<PluginManifest, Vec<String>> {
                     errors.push(format!("{tag}.file is required"));
                     continue;
                 } else if !is_safe_asset(&file, ".css") {
-                    errors.push(format!("{tag}.file must be a relative .css path inside the plugin"));
+                    errors.push(format!(
+                        "{tag}.file must be a relative .css path inside the plugin"
+                    ));
                     continue;
                 }
                 let dark_file = string_field(item, "darkFile");
@@ -314,7 +320,9 @@ pub fn validate(raw: &Value) -> Result<PluginManifest, Vec<String>> {
                             match map.get(name).and_then(Value::as_str).map(str::trim) {
                                 Some(v) if !v.is_empty() => {
                                     if !is_safe_css_value(v) {
-                                        errors.push(format!("{tag}.vars.{name} is not a safe CSS value"));
+                                        errors.push(format!(
+                                            "{tag}.vars.{name} is not a safe CSS value"
+                                        ));
                                         vars_ok = false;
                                     } else {
                                         vars.insert(name.to_string(), v.to_string());
@@ -536,7 +544,10 @@ mod tests {
                 "themes": [{"id": "mid", "name": "M", "file": file}]
             }))
             .expect_err("must reject");
-            assert!(err.iter().any(|e| e.contains("themes[0].file")), "{file}: {err:?}");
+            assert!(
+                err.iter().any(|e| e.contains("themes[0].file")),
+                "{file}: {err:?}"
+            );
         }
         // duplicate theme id
         let err = validate(&json!({
@@ -554,13 +565,19 @@ mod tests {
             "themes": {"id": "mid"}
         }))
         .expect_err("must reject");
-        assert!(err.iter().any(|e| e.contains("themes must be an array")), "{err:?}");
+        assert!(
+            err.iter().any(|e| e.contains("themes must be an array")),
+            "{err:?}"
+        );
     }
 
     fn full_code_vars() -> serde_json::Value {
         let mut map = serde_json::Map::new();
         for name in CODE_VAR_NAMES {
-            map.insert(name.to_string(), serde_json::Value::String("#112233".to_string()));
+            map.insert(
+                name.to_string(),
+                serde_json::Value::String("#112233".to_string()),
+            );
         }
         serde_json::Value::Object(map)
     }
@@ -588,16 +605,25 @@ mod tests {
             "codeThemes": [{"id": "rose", "name": "R", "vars": vars}]
         }))
         .expect_err("must reject");
-        assert!(err.iter().any(|e| e.contains("codeThemes[0].vars.bg is required")), "{err:?}");
+        assert!(
+            err.iter()
+                .any(|e| e.contains("codeThemes[0].vars.bg is required")),
+            "{err:?}"
+        );
         // unknown var
         let mut vars = full_code_vars();
-        vars.as_object_mut().unwrap().insert("evil".to_string(), json!("#fff"));
+        vars.as_object_mut()
+            .unwrap()
+            .insert("evil".to_string(), json!("#fff"));
         let err = validate(&json!({
             "id": "demo", "name": "D", "version": "0.1.0", "apiVersion": "1",
             "codeThemes": [{"id": "rose", "name": "R", "vars": vars}]
         }))
         .expect_err("must reject");
-        assert!(err.iter().any(|e| e.contains("not a known code var")), "{err:?}");
+        assert!(
+            err.iter().any(|e| e.contains("not a known code var")),
+            "{err:?}"
+        );
         // declaration breakout attempts
         for evil in [
             "#fff; --x: red",
@@ -606,18 +632,33 @@ mod tests {
             "red !important",
         ] {
             let mut vars = full_code_vars();
-            vars.as_object_mut().unwrap().insert("fg".to_string(), json!(evil));
+            vars.as_object_mut()
+                .unwrap()
+                .insert("fg".to_string(), json!(evil));
             let err = validate(&json!({
                 "id": "demo", "name": "D", "version": "0.1.0", "apiVersion": "1",
                 "codeThemes": [{"id": "rose", "name": "R", "vars": vars}]
             }))
             .expect_err("must reject");
-            assert!(err.iter().any(|e| e.contains("not a safe CSS value")), "{evil}: {err:?}");
+            assert!(
+                err.iter().any(|e| e.contains("not a safe CSS value")),
+                "{evil}: {err:?}"
+            );
         }
         // functional color notations pass
-        for ok in ["#abc", "#aabbcc", "#aabbccdd", "rgb(1, 2, 3)", "rgba(1,2,3,0.5)", "hsl(0 0% 0% / 50%)", "red"] {
+        for ok in [
+            "#abc",
+            "#aabbcc",
+            "#aabbccdd",
+            "rgb(1, 2, 3)",
+            "rgba(1,2,3,0.5)",
+            "hsl(0 0% 0% / 50%)",
+            "red",
+        ] {
             let mut vars = full_code_vars();
-            vars.as_object_mut().unwrap().insert("fg".to_string(), json!(ok));
+            vars.as_object_mut()
+                .unwrap()
+                .insert("fg".to_string(), json!(ok));
             validate(&json!({
                 "id": "demo", "name": "D", "version": "0.1.0", "apiVersion": "1",
                 "codeThemes": [{"id": "rose", "name": "R", "vars": vars}]

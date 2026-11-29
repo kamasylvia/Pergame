@@ -152,7 +152,11 @@ pub(crate) fn is_media_mime(mime: &str) -> bool {
 
 /// Public parents are already public; private ones require the user's
 /// `imgbedPrivate` opt-in.
-pub(crate) async fn imgbed_private_ok(state: &AppState, user_id: Uuid, parent_id: Option<Uuid>) -> bool {
+pub(crate) async fn imgbed_private_ok(
+    state: &AppState,
+    user_id: Uuid,
+    parent_id: Option<Uuid>,
+) -> bool {
     if let Some(pid) = parent_id
         && let Ok(Some(parent)) = node_repo::get_by_id(&state.db, pid).await
         && parent.accessibility.is_some_and(|a| a == 3)
@@ -323,7 +327,11 @@ pub async fn upload_file(
         display: None,
         node_order: None,
         content: Some(file.filename.clone()),
-        content_compiled: Some(remote_url.clone().unwrap_or_else(|| transformed_path.clone())),
+        content_compiled: Some(
+            remote_url
+                .clone()
+                .unwrap_or_else(|| transformed_path.clone()),
+        ),
         size: Some(file.bytes.len() as i64),
         metadata: Some(metadata_json.clone()),
     };

@@ -100,9 +100,7 @@ impl DiskCache {
         };
         while let Ok(Some(entry)) = dir.next_entry().await {
             let name = entry.file_name();
-            if name.to_string_lossy().starts_with('.')
-                && name.to_string_lossy().ends_with(".tmp")
-            {
+            if name.to_string_lossy().starts_with('.') && name.to_string_lossy().ends_with(".tmp") {
                 let _ = tokio::fs::remove_file(entry.path()).await;
             }
         }

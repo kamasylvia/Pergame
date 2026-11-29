@@ -86,7 +86,9 @@ pub async fn list_plugins(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
-    let rows = repo::list_visible(&state.db, auth.user_id()).await.map_err(ApiError::from)?;
+    let rows = repo::list_visible(&state.db, auth.user_id())
+        .await
+        .map_err(ApiError::from)?;
     let mut out = Vec::new();
     for row in rows {
         let granted = effective_grants(&state, auth.user_id(), &row).await?;
@@ -311,7 +313,9 @@ pub async fn install_own_plugin(
     auth: AuthUser,
     multipart: Multipart,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
-    let owned = repo::count_owned(&state.db, auth.user_id()).await.map_err(ApiError::from)?;
+    let owned = repo::count_owned(&state.db, auth.user_id())
+        .await
+        .map_err(ApiError::from)?;
     if owned >= MAX_USER_PLUGINS {
         return Err(ApiError::BadRequest(format!(
             "plugin limit reached ({MAX_USER_PLUGINS} per user)"
@@ -582,7 +586,9 @@ async fn delete_row(
     auth: &AuthUser,
     row: &repo::PluginRow,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
-    repo::delete(&state.db, row.seq).await.map_err(ApiError::from)?;
+    repo::delete(&state.db, row.seq)
+        .await
+        .map_err(ApiError::from)?;
     if let Some(storage) = state.storage.as_ref() {
         storage.delete_prefix(&row.artifact_prefix).await;
     }
@@ -1029,12 +1035,14 @@ pub async fn render_page(
         _ => "builtin".to_string(),
     };
     let external_config = if engine == "external_mcp" {
-        Some(crate::plugins_render::CamoufoxConfig::from_kv(&map).ok_or_else(|| {
-            ApiError::BadRequest(
-                "camoufox rendering is not configured: set camoufox_url in the plugin settings"
-                    .into(),
-            )
-        })?)
+        Some(
+            crate::plugins_render::CamoufoxConfig::from_kv(&map).ok_or_else(|| {
+                ApiError::BadRequest(
+                    "camoufox rendering is not configured: set camoufox_url in the plugin settings"
+                        .into(),
+                )
+            })?,
+        )
     } else {
         None
     };
@@ -1127,7 +1135,10 @@ pub async fn render_page(
                         &state_ref.db,
                         Some(user_id),
                         "plugin.render",
-                        &format!("plugin {plugin_id} rendered {url} ({} bytes)", page.html.len()),
+                        &format!(
+                            "plugin {plugin_id} rendered {url} ({} bytes)",
+                            page.html.len()
+                        ),
                     )
                     .await;
                 }

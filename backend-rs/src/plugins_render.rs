@@ -32,9 +32,8 @@ pub struct RenderJobState {
 
 /// In-memory async render jobs (per-instance; jobs are short-lived and
 /// polled only by their creator).
-pub type RenderJobs = std::sync::Arc<
-    tokio::sync::Mutex<std::collections::HashMap<String, RenderJobState>>,
->;
+pub type RenderJobs =
+    std::sync::Arc<tokio::sync::Mutex<std::collections::HashMap<String, RenderJobState>>>;
 
 /// One rendered page: extracted HTML plus the evaluated page title.
 #[derive(Debug, Clone, Serialize)]
@@ -478,7 +477,14 @@ async fn cli_run(cli_path: &str, args: &[&str], timeout: Duration) -> Result<Cli
             // itself is unavoidable — but the daemon is long-lived and its
             // browser persists across renders, so a 24h idle timeout bounds
             // the pop-up to at most one per day (first render of the day).
-            .args(["--session", "pergame", "--persistent", "--headed", "--timeout", "86400"])
+            .args([
+                "--session",
+                "pergame",
+                "--persistent",
+                "--headed",
+                "--timeout",
+                "86400",
+            ])
             .args(args)
             .env("HOME", std::env::var("HOME").unwrap_or_default())
             .output(),

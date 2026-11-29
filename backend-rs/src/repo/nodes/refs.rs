@@ -196,7 +196,8 @@ pub async fn refs_for(
     user_id: Uuid,
     ids: &[Uuid],
 ) -> Result<HashMap<Uuid, NodeRefs>, sqlx::Error> {
-    let mut out: HashMap<Uuid, NodeRefs> = ids.iter().map(|id| (*id, NodeRefs::default())).collect();
+    let mut out: HashMap<Uuid, NodeRefs> =
+        ids.iter().map(|id| (*id, NodeRefs::default())).collect();
     if ids.is_empty() {
         return Ok(out);
     }

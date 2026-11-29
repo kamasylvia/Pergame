@@ -3027,12 +3027,23 @@ async fn mcp_resource_binary_roundtrip() {
     let sid = mcp_session(&mcp, &token).await;
 
     // Upload without an explicit mime: extension inference must kick in.
-    let up = tool_payload(&mcp_tool(&mcp, &token, &sid, 11, "upload_resource", json!({"filename": "dot.png", "content_base64": DOT_PNG_B64})).await);
+    let up = tool_payload(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            11,
+            "upload_resource",
+            json!({"filename": "dot.png", "content_base64": DOT_PNG_B64}),
+        )
+        .await,
+    );
     let rid = up["id"].as_str().expect("resource id").to_string();
     assert!(up["embed_url"].as_str().unwrap().ends_with("/dot.png"));
 
     // Binary read returns a base64 window plus metadata with URLs.
-    let meta = tool_payload(&mcp_tool(&mcp, &token, &sid, 12, "read_resource", json!({"id": rid})).await);
+    let meta =
+        tool_payload(&mcp_tool(&mcp, &token, &sid, 12, "read_resource", json!({"id": rid})).await);
     assert_eq!(meta["kind"], json!("binary"));
     assert_eq!(meta["filetype"], json!("image/png"));
     assert!(meta["url"].as_str().unwrap().contains(&rid));
@@ -3087,26 +3098,107 @@ async fn mcp_resource_binary_roundtrip() {
     assert_eq!(code, -32602);
 
     // Rename ok; content rewrite on a resource refused.
-    let ren = tool_payload(&mcp_tool(&mcp, &token, &sid, 13, "update_note", json!({"id": rid, "name": "dot2.png"})).await);
+    let ren = tool_payload(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            13,
+            "update_note",
+            json!({"id": rid, "name": "dot2.png"}),
+        )
+        .await,
+    );
     assert_eq!(ren["name"], json!("dot2.png"));
-    let (code, _) = tool_error(&mcp_tool(&mcp, &token, &sid, 14, "update_note", json!({"id": rid, "content": "x"})).await);
+    let (code, _) = tool_error(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            14,
+            "update_note",
+            json!({"id": rid, "content": "x"}),
+        )
+        .await,
+    );
     assert_eq!(code, -32602);
 
     // Move into a fresh folder, then delete.
-    let folder = tool_payload(&mcp_tool(&mcp, &token, &sid, 15, "create_folder", json!({"name": "binbox"})).await);
+    let folder = tool_payload(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            15,
+            "create_folder",
+            json!({"name": "binbox"}),
+        )
+        .await,
+    );
     let fid = folder["id"].as_str().expect("folder id").to_string();
-    let moved = tool_payload(&mcp_tool(&mcp, &token, &sid, 16, "move_node", json!({"id": rid, "new_folder_id": fid})).await);
+    let moved = tool_payload(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            16,
+            "move_node",
+            json!({"id": rid, "new_folder_id": fid}),
+        )
+        .await,
+    );
     assert_eq!(moved["parent_id"], json!(fid));
-    let _ = tool_payload(&mcp_tool(&mcp, &token, &sid, 17, "delete_node", json!({"id": rid})).await);
+    let _ =
+        tool_payload(&mcp_tool(&mcp, &token, &sid, 17, "delete_node", json!({"id": rid})).await);
 
     // Gates: rejected type, bad base64, both/neither payload.
-    let (code, _) = tool_error(&mcp_tool(&mcp, &token, &sid, 18, "upload_resource", json!({"filename": "x.exe", "content_base64": DOT_PNG_B64})).await);
+    let (code, _) = tool_error(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            18,
+            "upload_resource",
+            json!({"filename": "x.exe", "content_base64": DOT_PNG_B64}),
+        )
+        .await,
+    );
     assert_eq!(code, -32602);
-    let (code, _) = tool_error(&mcp_tool(&mcp, &token, &sid, 19, "upload_resource", json!({"filename": "dot.png", "content_base64": "!!!"})).await);
+    let (code, _) = tool_error(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            19,
+            "upload_resource",
+            json!({"filename": "dot.png", "content_base64": "!!!"}),
+        )
+        .await,
+    );
     assert_eq!(code, -32602);
-    let (code, _) = tool_error(&mcp_tool(&mcp, &token, &sid, 20, "upload_resource", json!({"filename": "a.txt", "content": "x", "content_base64": DOT_PNG_B64})).await);
+    let (code, _) = tool_error(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            20,
+            "upload_resource",
+            json!({"filename": "a.txt", "content": "x", "content_base64": DOT_PNG_B64}),
+        )
+        .await,
+    );
     assert_eq!(code, -32602);
-    let (code, _) = tool_error(&mcp_tool(&mcp, &token, &sid, 21, "upload_resource", json!({"filename": "a.txt"})).await);
+    let (code, _) = tool_error(
+        &mcp_tool(
+            &mcp,
+            &token,
+            &sid,
+            21,
+            "upload_resource",
+            json!({"filename": "a.txt"}),
+        )
+        .await,
+    );
     assert_eq!(code, -32602);
 
     cleanup_user(&user_id).await;
