@@ -2,6 +2,12 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
+## [0.0.18] - 2026-11-29
+
+- Copy to… in the node context menu: highlight a target in the tree or the fuzzy search, then confirm; rows show the current selection.
+- Directory multi-delete menu entry shortened to "Delete".
+- Secondary buttons inherit the base padding instead of overriding it.
+
 ## [0.0.17] - 2026-11-28
 
 - README rewritten (fork note, differences, Pergame screenshots) and CHANGELOG started.
