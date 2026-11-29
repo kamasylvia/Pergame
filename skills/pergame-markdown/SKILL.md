@@ -1,6 +1,9 @@
 ---
 name: pergame-markdown
-description: Pergame's Markdown dialect and node model. Use when creating or editing notes in Pergame (via MCP or the editor) so the content renders: internal links, callouts/containers, dataview blocks, math, diagrams, attachments, and the title/description/tags field model.
+description: >-
+  Pergame's Markdown dialect and node model. Use when creating or editing notes in Pergame
+  (via MCP or the editor) so the content renders: internal links, callouts/containers,
+  dataview blocks, math, diagrams, attachments, and the title/description/tags field model.
 ---
 
 # Pergame Markdown

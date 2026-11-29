@@ -1,6 +1,9 @@
 ---
 name: pergame-memory
-description: Shared-memory conventions for multiple agents using a Pergame instance. Use when storing decisions, project context, handoffs or long-term memory across agents and sessions, or when deciding where and how to write memory notes.
+description: >-
+  Shared-memory conventions for multiple agents using a Pergame instance. Use when storing
+  decisions, project context, handoffs or long-term memory across agents and sessions, or
+  when deciding where and how to write memory notes.
 ---
 
 # Pergame shared memory

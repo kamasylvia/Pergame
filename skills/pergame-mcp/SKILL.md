@@ -1,6 +1,9 @@
 ---
 name: pergame-mcp
-description: Connect an agent to a Pergame instance over MCP and use its tools safely. Use when reading, searching, creating, updating, moving, deleting or uploading Pergame notes and resources, or when setting up the pergame MCP server.
+description: >-
+  Connect an agent to a Pergame instance over MCP and use its tools safely. Use when reading,
+  searching, creating, updating, moving, deleting or uploading Pergame notes and resources,
+  or when setting up the pergame MCP server.
 ---
 
 # Pergame MCP
