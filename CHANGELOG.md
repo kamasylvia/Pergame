@@ -2,6 +2,11 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
+## [0.0.19] - 2026-11-29
+
+- Editor: with autosave off, leaving with unsaved changes now asks first — Discard changes restores the document to how it was when the editor opened, Keep editing stays. Autosave on keeps saving on exit.
+- Editor: Format document (toolbar, right group) and `Shift+Alt+F` run prettier over the markdown, then pangu CJK spacing over prose only; code fences, inline code and math stay untouched, and one undo reverts the format.
+
 ## [0.0.18] - 2026-11-29
 
 - Copy to… in the node context menu: highlight a target in the tree or the fuzzy search, then confirm; rows show the current selection.
