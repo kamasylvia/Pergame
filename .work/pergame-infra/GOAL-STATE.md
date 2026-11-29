@@ -1,5 +1,7 @@
 # GOAL-STATE — pergame-infra(fork 现代化改造;2026-11-08 定名 Collectanea,2026-11-09 随仓库改名全量改为 Pergame;2026-11-14 用户裁决撤销 Pergamena 改名,定名 Pergame 不再变更;目录名 pergame-infra)
 
+> **已退役(2026-11-29)**:项目已切 issues-as-memory(全局 AGENTS §3.0)。状态/续接点职能移交 GitHub issues(Ledger #31 pinned;批次考古见 Ledger 的 issue 索引)。**本文只读归档,不再续写**;§3 交接清单/换机指引与环境备忘仍是有效参考。
+
 ## 1. 任务总览
 
 - 目标:fork 侧现代化——S3 中立命名(已完成)、MySQL → PostgreSQL(Rust 重写承载)、markdown/插件/MCP 功能域建设。

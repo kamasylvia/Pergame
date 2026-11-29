@@ -1,5 +1,7 @@
 # TODO
 
+> **已退役(2026-11-29)**:项目已切 issues-as-memory(全局 AGENTS §3.0)。任务状态唯一事实源 = 仓 GitHub issues(`kamasylvia/Pergame`),Ledger = `Development ledger`(#31,pinned)。本文件存量已迁移:批次记录 → record issues #20–#28(完结即关),待办 → #29/#30;教训 → 归属 issue 评论。**本文件只读归档,不再续写。**
+
 > **SiYuan ReadItLater 插件**(0.13.0–0.13.7:camofox-browser REST 集成、标题/粘贴/微信/i18n 修复、发布):记录已迁移至插件仓 GitHub issues —— kamasylvia/SiYuan-ReadItLater,Ledger = #20(pinned),相关 issue #14–#19。本文件不再记录该插件。
 
 

@@ -1,6 +1,6 @@
 # AGENTS.md — Pergame (fork) 工作区约定
 
-> 面向 agent 的项目约定。全局约束见 `~/.zcode/AGENTS.md`;任务状态唯一事实源 = `.work/TODO.md` 与 `.work/pergame-infra/GOAL-STATE.md`。
+> 面向 agent 的项目约定。全局约束见 `~/.zcode/AGENTS.md`。**项目管理走 issues-as-memory(全局 §3.0,2026-11-29 起)**:任务状态唯一事实源 = 本仓 GitHub issues,Ledger = `Development ledger` issue(pinned,#31,含 backlog/教训索引/运维约束/本地文档指针);新工作先建 issue,教训以评论入归属 issue。`.work/` 仅保留 spec/调研/上游追踪(`features/`、`plugin-system/`、`rust-migration/`、`obsidian-compat/`、`upstream-sync/TRACKING.md`)与已退役归档台账(`TODO.md`、`LESSONS.md`、`pergame-infra/GOAL-STATE.md`,只读不再续写)。
 
 ## 项目概览
 
@@ -29,6 +29,7 @@ docker compose -f docker-compose.dev.yml up   # 前后端 dev 容器(带挂载)
 
 | 日期 | 决策 |
 |---|---|
+| 2026-11-29 | **项目管理切 issues-as-memory(全局 §3.0 四步迁移落地)**:Ledger issue `Development ledger`(#31,pinned)= backlog/教训一行索引/运维约束;存量批次补 record issues #20–#28(完结即关),剩余工作立 open issue #29(插件系统剩余)、#30(部署验证欠账);`.work/TODO.md` / `LESSONS.md` / `pergame-infra/GOAL-STATE.md` 标注 moved 并停写,新教训入归属 issue 评论 |
 | 2026-11-07 | **数据库 MySQL → PostgreSQL 不在 Go 层做**,随 Rust 后端重写一并落地(全新空库,不做数据迁移)。调研报告:`.work/rust-migration/RESEARCH.md` |
 | 2026-11-07 | **Rust 重写 db 层 = Toasty ORM + sqlx 逃逸层**(用户裁决:练手项目,直接上前沿技术;schema 主权留 sqlx migrate,P1 spike 验证不过则回退 sqlx 为主) |
 | 2026-11-07 | **附件/资源主存 = S3,pg 只管结构化数据**(评估过二进制进 pg、S3 仅备份 → 否决:保 CDN 直出、免 Range 流式实现;存储层 trait 抽象保留为将来选项) |
