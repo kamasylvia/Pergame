@@ -24,6 +24,13 @@ export default {
     uncategorized: '未分类',
   },
 
+  code: {
+    binary: '该文件疑似二进制，不是文本。',
+    copied: '代码已复制',
+    loadFailed: '文件加载失败。',
+    tooLarge: '文件太大，无法预览。',
+  },
+
   container: {
     createNewDocument: '+ 创建新文档',
     import: '导入',
@@ -41,7 +48,7 @@ export default {
     autoExpand: '默认展开目录',
     copyTo: '复制到…',
     createdAt: '创建时间',
-    deleteSelected: '删除所选',
+    deleteSelected: '删除',
     dontAskAgain: '不再询问',
     expandedDepth: '默认展开层级',
     loadMore: '加载更多',
@@ -71,12 +78,12 @@ export default {
     TOC: '目录',
   },
 
+
   filter: {
     footer: '{count} / {total} 个匹配项',
     title: '筛选节点',
     toClose: '以关闭',
   },
-
 
   modals: {
     delete: {
@@ -146,13 +153,6 @@ export default {
 
   notifications: {
     linkCopied: '已复制链接到剪贴板',
-  },
-
-  code: {
-    tooLarge: '文件太大，无法预览。',
-    binary: '该文件疑似二进制，不是文本。',
-    loadFailed: '文件加载失败。',
-    copied: '代码已复制',
   },
 
   pdf: {

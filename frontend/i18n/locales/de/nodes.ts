@@ -24,6 +24,13 @@ export default {
     uncategorized: 'Unkategorisiert',
   },
 
+  code: {
+    binary: 'Die Datei sieht binär aus, nicht wie Text.',
+    copied: 'Code in die Zwischenablage kopiert',
+    loadFailed: 'Datei konnte nicht geladen werden.',
+    tooLarge: 'Datei ist zu groß für die Vorschau.',
+  },
+
   container: {
     createNewDocument: '+ Neues Dokument erstellen',
     import: 'Import',
@@ -41,7 +48,7 @@ export default {
     autoExpand: 'Verzeichnisse standardmäßig erweitern',
     copyTo: 'Kopieren nach…',
     createdAt: 'Erstellt am',
-    deleteSelected: 'Auswahl löschen',
+    deleteSelected: 'Löschen',
     dontAskAgain: 'Nicht erneut fragen',
     expandedDepth: 'Standard-Erweiterungstiefe',
     loadMore: 'Mehr laden',
@@ -71,12 +78,12 @@ export default {
     TOC: 'Inhaltsverzeichnis',
   },
 
+
   filter: {
     footer: '{count} / {total} Treffer',
     title: 'Nodes filtern',
     toClose: 'zum Schließen',
   },
-
 
   modals: {
     delete: {
@@ -147,13 +154,6 @@ export default {
 
   notifications: {
     linkCopied: 'Link in die Zwischenablage kopiert',
-  },
-
-  code: {
-    tooLarge: 'Datei ist zu groß für die Vorschau.',
-    binary: 'Die Datei sieht binär aus, nicht wie Text.',
-    loadFailed: 'Datei konnte nicht geladen werden.',
-    copied: 'Code in die Zwischenablage kopiert',
   },
 
   pdf: {

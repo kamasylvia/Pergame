@@ -24,6 +24,13 @@ export default {
     uncategorized: 'Uncategorized',
   },
 
+  code: {
+    binary: 'This file looks binary, not text.',
+    copied: 'Code copied to clipboard',
+    loadFailed: 'Could not load the file.',
+    tooLarge: 'File is too large to preview.',
+  },
+
   container: {
     createNewDocument: '+ Create new document',
     import: 'Import',
@@ -41,7 +48,7 @@ export default {
     autoExpand: 'Expand directories by default',
     copyTo: 'Copy to…',
     createdAt: 'Created at',
-    deleteSelected: 'Delete selected',
+    deleteSelected: 'Delete',
     dontAskAgain: "Don't ask again",
     expandedDepth: 'Default expanded depth',
     loadMore: 'Load more',
@@ -71,12 +78,12 @@ export default {
     TOC: 'Table of contents',
   },
 
+
   filter: {
     footer: '{count} / {total} matches',
     title: 'Filter nodes',
     toClose: 'to close',
   },
-
 
   modals: {
     delete: {
@@ -147,13 +154,6 @@ export default {
 
   notifications: {
     linkCopied: 'Link copied to clipboard',
-  },
-
-  code: {
-    tooLarge: 'File is too large to preview.',
-    binary: 'This file looks binary, not text.',
-    loadFailed: 'Could not load the file.',
-    copied: 'Code copied to clipboard',
   },
 
   pdf: {

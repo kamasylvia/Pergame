@@ -24,6 +24,13 @@ export default {
     uncategorized: 'Non catégorisé',
   },
 
+  code: {
+    binary: 'Ce fichier semble binaire, pas du texte.',
+    copied: 'Code copié dans le presse-papiers',
+    loadFailed: 'Impossible de charger le fichier.',
+    tooLarge: 'Fichier trop volumineux pour l’aperçu.',
+  },
+
   container: {
     createNewDocument: '+ Créer un nouveau document',
     import: 'Importer',
@@ -41,7 +48,7 @@ export default {
     autoExpand: 'Déplier les dossiers par défaut',
     copyTo: 'Copier vers…',
     createdAt: 'Créé le',
-    deleteSelected: 'Supprimer la sélection',
+    deleteSelected: 'Supprimer',
     dontAskAgain: 'Ne plus demander',
     expandedDepth: 'Profondeur dépliée par défaut',
     loadMore: 'Charger plus',
@@ -71,12 +78,12 @@ export default {
     TOC: 'Table des matières',
   },
 
+
   filter: {
     footer: '{count} / {total} correspondances',
     title: 'Filtrer les nœuds',
     toClose: 'pour fermer',
   },
-
 
   modals: {
     delete: {
@@ -147,13 +154,6 @@ export default {
 
   notifications: {
     linkCopied: 'Lien copié dans le presse-papiers',
-  },
-
-  code: {
-    tooLarge: 'Fichier trop volumineux pour l’aperçu.',
-    binary: 'Ce fichier semble binaire, pas du texte.',
-    loadFailed: 'Impossible de charger le fichier.',
-    copied: 'Code copié dans le presse-papiers',
   },
 
   pdf: {

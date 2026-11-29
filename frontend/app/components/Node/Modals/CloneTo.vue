@@ -14,8 +14,9 @@
         v-for="row in matches"
         :key="row.id"
         class="result-row"
+        :class="{ selected: row.id === selected?.id }"
         :disabled="row.disabled"
-        @click="pick(row.node)"
+        @click="select(row.node)"
       >
         <Icon name="folder" />{{ row.path }}
       </button>
@@ -28,13 +29,15 @@
         :level="0"
         :node="root"
         :disabled="isDisabled"
-        @select="pick"
+        :selected-id="selected?.id"
+        @select="select"
       />
     </div>
     <p v-if="!query && !pickRoots.length" class="description">{{ pickKey }}: —</p>
 
     <div class="footer">
       <AppButton type="secondary" @click="emit('close')">{{ t('common.actions.cancel') }}</AppButton>
+      <AppButton type="primary" :disabled="!selected" @click="confirm">{{ t('common.actions.confirm') }}</AppButton>
     </div>
   </div>
 </template>
@@ -114,7 +117,15 @@ const matches = computed(() => {
     .map(({ node, name, path }) => ({ id: node.id, node, name, path, disabled: isDisabled(node) }));
 });
 
-const pick = async (target: ANode) => {
+/** Row clicks only highlight the target; the footer confirm button executes. */
+const selected = ref<ANode | null>(null);
+const select = (target: ANode) => {
+  selected.value = target;
+};
+
+const confirm = async () => {
+  const target = selected.value;
+  if (!target) return;
   if (props.mode === 'copy') {
     const { failed } = await deepCopyNodes(
       targets.value.map(n => n.id),
@@ -177,8 +188,8 @@ const pick = async (target: ANode) => {
   background: var(--surface-raised);
 
   &:focus {
-    outline: none;
     border-color: var(--primary);
+    outline: none;
   }
 }
 
@@ -194,8 +205,8 @@ const pick = async (target: ANode) => {
 
 .result-row {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
   width: 100%;
   padding: 5px 8px;
   border: none;
@@ -212,10 +223,14 @@ const pick = async (target: ANode) => {
     background: var(--surface-raised);
   }
 
+  &.selected {
+    background-color: var(--selection-color);
+  }
+
   &:disabled {
     color: var(--text-secondary);
-    cursor: not-allowed;
     opacity: 0.55;
+    cursor: not-allowed;
   }
 }
 
@@ -227,5 +242,6 @@ const pick = async (target: ANode) => {
 .footer {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 </style>

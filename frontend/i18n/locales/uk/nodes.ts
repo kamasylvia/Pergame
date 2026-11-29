@@ -24,6 +24,13 @@ export default {
     uncategorized: 'Без категорії',
   },
 
+  code: {
+    binary: 'Схоже, це двійковий файл, а не текст.',
+    copied: 'Код скопійовано до буфера обміну',
+    loadFailed: 'Не вдалося завантажити файл.',
+    tooLarge: 'Файл завеликий для попереднього перегляду.',
+  },
+
   container: {
     createNewDocument: '+ Створити новий документ',
     import: 'Імпорт',
@@ -41,7 +48,7 @@ export default {
     autoExpand: 'Розгортати каталоги за замовчуванням',
     copyTo: 'Копіювати до…',
     createdAt: 'Створено',
-    deleteSelected: 'Видалити вибрані',
+    deleteSelected: 'Видалити',
     dontAskAgain: 'Більше не питати',
     expandedDepth: 'Глибина розгортання за замовчуванням',
     loadMore: 'Завантажити ще',
@@ -71,12 +78,12 @@ export default {
     TOC: 'Зміст',
   },
 
+
   filter: {
     footer: '{count} / {total} збігів',
     title: 'Фільтрувати вузли',
     toClose: 'щоб закрити',
   },
-
 
   modals: {
     delete: {
@@ -147,13 +154,6 @@ export default {
 
   notifications: {
     linkCopied: 'Посилання скопійовано в буфер обміну',
-  },
-
-  code: {
-    tooLarge: 'Файл завеликий для попереднього перегляду.',
-    binary: 'Схоже, це двійковий файл, а не текст.',
-    loadFailed: 'Не вдалося завантажити файл.',
-    copied: 'Код скопійовано до буфера обміну',
   },
 
   pdf: {

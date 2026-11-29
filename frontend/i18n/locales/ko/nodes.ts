@@ -24,6 +24,13 @@ export default {
     uncategorized: '미분류',
   },
 
+  code: {
+    binary: '텍스트가 아닌 바이너리 파일로 보입니다.',
+    copied: '코드가 복사되었습니다',
+    loadFailed: '파일을 불러오지 못했습니다.',
+    tooLarge: '미리보기에는 파일이 너무 큽니다.',
+  },
+
   container: {
     createNewDocument: '+ 새 문서 생성',
     import: '가져오기',
@@ -41,7 +48,7 @@ export default {
     autoExpand: '기본적으로 디렉터리 펼치기',
     copyTo: '복사…',
     createdAt: '생성일',
-    deleteSelected: '선택 삭제',
+    deleteSelected: '삭제',
     dontAskAgain: '다시 묻지 않기',
     expandedDepth: '기본 펼침 깊이',
     loadMore: '더 보기',
@@ -71,12 +78,12 @@ export default {
     TOC: '목차',
   },
 
+
   filter: {
     footer: '{count} / {total}개 일치',
     title: '노드 필터',
     toClose: '닫으려면',
   },
-
 
   modals: {
     delete: {
@@ -146,13 +153,6 @@ export default {
 
   notifications: {
     linkCopied: '링크가 클립보드에 복사되었습니다',
-  },
-
-  code: {
-    tooLarge: '미리보기에는 파일이 너무 큽니다.',
-    binary: '텍스트가 아닌 바이너리 파일로 보입니다.',
-    loadFailed: '파일을 불러오지 못했습니다.',
-    copied: '코드가 복사되었습니다',
   },
 
   pdf: {

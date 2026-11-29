@@ -24,6 +24,13 @@ export default {
     uncategorized: '未分類',
   },
 
+  code: {
+    binary: '該檔案疑似二進位，不是文字。',
+    copied: '程式碼已複製',
+    loadFailed: '檔案載入失敗。',
+    tooLarge: '檔案太大，無法預覽。',
+  },
+
   container: {
     createNewDocument: '+ 建立新文件',
     import: '匯入',
@@ -41,7 +48,7 @@ export default {
     autoExpand: '預設展開目錄',
     copyTo: '複製到…',
     createdAt: '建立時間',
-    deleteSelected: '刪除所選',
+    deleteSelected: '刪除',
     dontAskAgain: '不再詢問',
     expandedDepth: '預設展開層級',
     loadMore: '載入更多',
@@ -71,12 +78,12 @@ export default {
     TOC: '目錄',
   },
 
+
   filter: {
     footer: '{count} / {total} 個符合項目',
     title: '篩選節點',
     toClose: '以關閉',
   },
-
 
   modals: {
     delete: {
@@ -146,13 +153,6 @@ export default {
 
   notifications: {
     linkCopied: '已複製連結到剪貼簿',
-  },
-
-  code: {
-    tooLarge: '檔案太大，無法預覽。',
-    binary: '該檔案疑似二進位，不是文字。',
-    loadFailed: '檔案載入失敗。',
-    copied: '程式碼已複製',
   },
 
   pdf: {
