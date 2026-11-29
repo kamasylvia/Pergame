@@ -64,6 +64,7 @@ export default {
     editorSettings: '编辑器设置',
     footnote: '脚注',
 
+    formatDocument: '格式化文档',
     goToDocument: '前往文档',
     heading: '标题',
     highlight: '高亮',

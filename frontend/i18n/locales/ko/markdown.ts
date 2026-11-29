@@ -64,6 +64,7 @@ export default {
     editorSettings: '에디터 설정',
     footnote: '각주',
 
+    formatDocument: '문서 서식 지정',
     goToDocument: '문서로 이동',
     heading: '제목',
     highlight: '강조 표시',

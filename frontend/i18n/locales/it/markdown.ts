@@ -64,6 +64,7 @@ export default {
     editorSettings: 'Impostazioni editor',
     footnote: 'Nota a piè di pagina',
 
+    formatDocument: 'Formatta documento',
     goToDocument: 'Vai al documento',
     heading: 'Intestazione',
     highlight: 'Evidenzia',

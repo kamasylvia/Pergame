@@ -64,6 +64,7 @@ export default {
     editorSettings: 'Налаштування редактора',
     footnote: 'Примітка',
 
+    formatDocument: 'Форматувати документ',
     goToDocument: 'Перейти до документа',
     heading: 'Заголовок',
     highlight: 'Виділити',

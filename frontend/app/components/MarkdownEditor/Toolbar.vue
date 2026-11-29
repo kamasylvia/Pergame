@@ -92,6 +92,10 @@
 
       <!-- Actions & Settings Group -->
       <div class="action-buttons">
+        <button class="toolbar-btn" :aria-label="t('markdown.toolbar.formatDocument')" @click="emitAction('formatDocument')">
+          <Icon name="format/document" />
+          <span class="tooltip">{{ t('markdown.toolbar.formatDocument') }}<kbd>Shift+Alt+F</kbd></span>
+        </button>
         <button class="toolbar-btn btn-ghost" :aria-label="t('markdown.toolbar.clearFormatting')" @click="emitAction('clearFormatting')">
           <Icon name="format/clear-formatting" />
           <span class="tooltip">{{ t('markdown.toolbar.clearFormatting') }}<kbd>Ctrl+Shift+X</kbd></span>

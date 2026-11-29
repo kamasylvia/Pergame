@@ -249,6 +249,14 @@ export function createKeymaps(commands: { exec: (action: string, payload?: strin
       },
     },
     {
+      key: 'Shift-Alt-f',
+      stopPropagation: true,
+      run: () => {
+        commands.exec('formatDocument');
+        return true;
+      },
+    },
+    {
       key: 'Mod-Shift-r',
       stopPropagation: true,
       run: () => {

@@ -64,6 +64,7 @@ export default {
     editorSettings: "Paramètres de l'éditeur",
     footnote: 'Note de bas de page',
 
+    formatDocument: 'Formater le document',
     goToDocument: 'Aller au document',
     heading: 'Titre',
     highlight: 'Surligner',

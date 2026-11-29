@@ -560,11 +560,28 @@ export function createCommands(params: CreateCommandsParams) {
     view.focus();
   }
 
+  function formatDocument() {
+    const view = params.getView();
+    if (!view) return;
+    const source = view.state.doc.toString();
+    import('./editorFormat')
+      .then(({ formatMarkdown }) => formatMarkdown(source))
+      .then(formatted => {
+        const current = params.getView();
+        // The document may have changed while prettier was loading.
+        if (!current || current.state.doc.toString() !== source || formatted === source) return;
+        current.dispatch({ changes: { from: 0, to: current.state.doc.length, insert: formatted } });
+        current.focus();
+      })
+      .catch(error => console.warn('[editor] format document failed', error));
+  }
+
   function exec(action: string, payload?: string) {
     // Non-editor actions
     if (action === 'preview') return (params.showPreview.value = !params.showPreview.value);
     if (action === 'openColorPicker') return openColorModal();
     if (action === 'save') return params.save();
+    if (action === 'formatDocument') return formatDocument();
     if (action === 'goto') {
       const d = params.getDoc();
       if (d?.id) return useRouter().push(`/dashboard/docs/${d.id}`);

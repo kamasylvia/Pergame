@@ -64,6 +64,7 @@ export default {
     editorSettings: '編輯器設定',
     footnote: '註腳',
 
+    formatDocument: '格式化文件',
     goToDocument: '前往文件',
     heading: '標題',
     highlight: '螢光標示',

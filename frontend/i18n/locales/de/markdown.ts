@@ -64,6 +64,7 @@ export default {
     editorSettings: 'Editor-Einstellungen',
     footnote: 'Fußnoten',
 
+    formatDocument: 'Dokument formatieren',
     goToDocument: 'Zum Dokument',
     heading: 'Überschrift',
     highlight: 'Hervorheben',
