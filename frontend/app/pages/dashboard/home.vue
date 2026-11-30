@@ -92,24 +92,7 @@
         <div class="section-header">
           <h2><Icon name="recent" /> {{ t('dashboard.sections.recentActivity') }}</h2>
         </div>
-        <div class="activity-timeline">
-          <div v-for="(group, date) in activityByDate" :key="date" class="activity-group">
-            <div class="activity-date">{{ date }}</div>
-            <div class="activity-items">
-              <NuxtLink v-for="item in group" :key="item.id" :to="resolveNodeLink(item)" class="activity-item">
-                <Icon
-                  :name="resolveIcon(item)"
-                  display="md"
-                  :class="['activity-icon', getAppAccent(item.color || (getCategory(item.parent_id)?.color as number), true)]"
-                />
-                <div class="activity-content">
-                  <span class="activity-name">{{ item.name }}</span>
-                  <span class="activity-time">{{ formatTime(item.updated_timestamp) }}</span>
-                </div>
-              </NuxtLink>
-            </div>
-          </div>
-        </div>
+        <NodeActivityTimeline :docs="activityDocs" />
       </section>
 
       <!-- Quick stats -->
@@ -130,7 +113,7 @@ const nodesStore = useNodesStore();
 const userStore = useUserStore();
 
 const { t } = useI18nT();
-const { todayFormatted, formatTime, shortDateLabel } = useDateFormatters();
+const { todayFormatted } = useDateFormatters();
 const { getAppAccent } = useAppColors();
 const modals = useModal();
 const router = useRouter();
@@ -193,19 +176,7 @@ onMounted(() => {
   void loadHome();
 });
 
-// Activity grouped by date
-const activityByDate = computed(() => {
-  const groups: Record<string, Node[]> = {};
-  activityDocs.value.forEach(doc => {
-    const date = shortDateLabel(doc.updated_timestamp);
-    if (!groups[date]) groups[date] = [];
-    groups[date].push(doc);
-  });
-  return groups;
-});
-
 // Helpers
-const getCategory = (id?: string) => nodesStore.getById(id || '');
 
 const getNodePath = (node: Node) => {
   // Fill ancestors on demand; the template re-renders when they land.
@@ -459,70 +430,6 @@ const openJoinModal = () => modals.add(new Modal(shallowRef(NodeJoin), { size: '
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
-}
-
-// Activity timeline
-.activity-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.activity-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.activity-date {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: capitalize;
-}
-
-.activity-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--border);
-}
-
-.activity-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border-radius: var(--radius-md);
-  color: var(--text-body);
-  text-decoration: none;
-  transition: background $transition-fast;
-
-  &:hover {
-    background: var(--surface-raised);
-  }
-}
-
-.activity-icon {
-  padding: 0.3rem;
-  border-radius: var(--radius-xs);
-}
-
-.activity-content {
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.activity-name {
-  font-weight: 500;
-}
-
-.activity-time {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
 }
 
 // Transitions

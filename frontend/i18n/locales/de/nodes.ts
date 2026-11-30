@@ -66,6 +66,7 @@ export default {
     showTags: 'Dokument-Tags anzeigen',
     showUpdated: 'Letzte Änderung anzeigen',
     total: '{count} Dokumente',
+    title: 'Verzeichnis',
     treeOrder: 'Dokumentbaum-Reihenfolge',
   },
 

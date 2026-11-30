@@ -66,6 +66,7 @@ export default {
     showTags: 'Afficher les étiquettes du document',
     showUpdated: 'Afficher la dernière modification',
     total: '{count} documents',
+    title: 'Répertoire',
     treeOrder: "Ordre de l'arborescence",
   },
 

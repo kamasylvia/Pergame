@@ -4,6 +4,7 @@ import cdn from './cdn';
 import common from './common';
 import components from './components';
 import dashboard from './dashboard';
+import dataview from './dataview';
 import importPage from './import';
 import markdown from './markdown';
 import landing from './landing';
@@ -22,6 +23,7 @@ export default {
   common,
   components,
   dashboard,
+  dataview,
   import: importPage,
   landing,
   markdown,

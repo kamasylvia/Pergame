@@ -10,18 +10,35 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-const COLUMN_LABELS: Record<string, string> = {
-  name: '名称',
-  created_timestamp: '创建时间',
-  updated_timestamp: '修改时间',
-  viewed_timestamp: '最近浏览',
-  tags: '标签',
-  description: '描述',
-  role: '类型',
+/** Localizable strings for in-document dataview blocks. Callers (Vue
+ * components) build these from `t('dataview.*')`; the English defaults keep
+ * the helper usable standalone. */
+export interface DataviewStrings {
+  columns: Record<string, string>;
+  empty: string;
+  emptyQuery: string;
+  noContainer: string;
+}
+
+const EN_COLUMNS: Record<string, string> = {
+  name: 'Name',
+  created_timestamp: 'Created',
+  updated_timestamp: 'Modified',
+  viewed_timestamp: 'Last viewed',
+  tags: 'Tags',
+  description: 'Description',
+  role: 'Type',
 };
 
-export function columnLabel(col: string): string {
-  return COLUMN_LABELS[col] ?? col.replace(/^metadata\./, '');
+export const EN_DATAVIEW_STRINGS: DataviewStrings = {
+  columns: EN_COLUMNS,
+  empty: 'No results',
+  emptyQuery: 'Empty query',
+  noContainer: 'No container node',
+};
+
+export function columnLabel(col: string, columns: Record<string, string> = EN_COLUMNS): string {
+  return columns[col] ?? col.replace(/^metadata\./, '');
 }
 
 function cellText(node: Node, col: string): string {
@@ -115,10 +132,15 @@ export async function runDqlQuery(apiBase: string, source: string): Promise<Quer
   return body.result;
 }
 
-function renderRows(el: HTMLElement, result: QueryResult, getById?: (id: string) => Partial<Node> | undefined) {
+function renderRows(
+  el: HTMLElement,
+  result: QueryResult,
+  getById: ((id: string) => Partial<Node> | undefined) | undefined,
+  strings: DataviewStrings,
+) {
   const rows = sortFoldersFirst(result.rows);
   if (!rows.length) {
-    el.innerHTML = '<span class="dataview-empty">No results</span>';
+    el.innerHTML = `<span class="dataview-empty">${esc(strings.empty)}</span>`;
     return;
   }
   if (!result.columns) {
@@ -131,7 +153,7 @@ function renderRows(el: HTMLElement, result: QueryResult, getById?: (id: string)
   // TABLE: first column links to the node.
   const cols = result.columns;
   el.innerHTML = `<table class="dataview-table"><thead><tr>${cols
-    .map(c => `<th>${esc(columnLabel(c))}</th>`)
+    .map(c => `<th>${esc(columnLabel(c, strings.columns))}</th>`)
     .join('')}</tr></thead><tbody>${rows
     .map(
       n =>
@@ -152,6 +174,7 @@ export async function renderDataviewBlocks(
   apiBase: string,
   currentNode: Partial<Node> | undefined,
   getById: (id: string) => Partial<Node> | undefined,
+  strings: DataviewStrings = EN_DATAVIEW_STRINGS,
 ): Promise<void> {
   const elements = Array.from(root.querySelectorAll<HTMLElement>('div.dataview-block:not([data-dataview-done])'));
   if (!elements.length) return;
@@ -171,19 +194,19 @@ export async function renderDataviewBlocks(
       // rename/move (stable id, no path).
       const containerId = currentNode?.id;
       if (!containerId) {
-        el.innerHTML = '<span class="dataview-error">No container node</span>';
+        el.innerHTML = `<span class="dataview-error">${esc(strings.noContainer)}</span>`;
         continue;
       }
       source = kind === 'children' ? childrenSource(containerId) : recentSource(containerId);
     }
     if (!source.trim()) {
-      el.innerHTML = '<span class="dataview-empty">Empty query</span>';
+      el.innerHTML = `<span class="dataview-empty">${esc(strings.emptyQuery)}</span>`;
       continue;
     }
     try {
       const result = await runDqlQuery(apiBase, source);
       if (kind === 'recent') result.rows = onlyViewed(result.rows);
-      renderRows(el, result, getById);
+      renderRows(el, result, getById, strings);
     } catch (err) {
       el.innerHTML = `<span class="dataview-error">${esc(err instanceof Error ? err.message : 'Query failed')}</span>`;
     }

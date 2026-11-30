@@ -11,6 +11,7 @@
 
 - [x] **官方 viewer 整页**:mozilla/pdf.js v6.5.438 `gulp generic` vendor 到 `public/pdfjs`(裁 locale/测试/debug,8MB,布局照搬);`ResourcePreviewModal` 止损删(存活半天,被面板取代);`![pdf]` 与内嵌模式改整页 iframe。
 - [x] **思源式批注(只做双链,不写文件)**:`pdf_annotations`＋`annotation_refs`(migration 0016,quads=PDF 点坐标);CRUD/refs API(读=文件 Read,写=创建者或文件 Update,create 限 PDF);`#annotation:` reconcile  ride `reconcile_refs`＋restore 回填;`pdf_annotations_lifecycle` 绿。
+- [x] **文件夹 Recent 并轨 Home**:抽 `NodeActivityTimeline`(按日分组＋时间,时间取值 prop 化),Home 与文件夹共用;文件夹表格改时间线、标题与 Home 同 key(`dashboard.sections.recentActivity`);`目录` 硬编码→`nodes.directory.title`(八语新 key)。同批扫同类硬编码:dataview 块列头/空态经 `dataview.*` 新 key(八语)由调用方注入、树空态/卡片 `Updated` 走既有 key。typecheck 回归基线 16(全 pre-existing);浏览器实测文件夹页 Directory＋Recent activity、Home 未动。
 - [x] **覆盖层桥**:同源 iframe 注入——官方编辑器按钮 CSS 藏＋事件卫栏锁 NONE;高亮 div 逐页绘制(zoom/rotate 重绘);划选转 quads(单页,64 上限);悬浮看 comment,点开编辑器(改色/改注/复制链接/删/反链跳文档)。
 - [x] **两种预览方式**:右侧面板(560px sticky,TOC 让位,Esc 关,跳文档关)为默认;内嵌(链接就地变 viewer,保留静态标题);全局默认设置＋单篇 Metadata 下拉。
 - [x] **阅读器打磨**:Metadata 内 PDF 预览改 AppSelect 下拉(与 Parent/Theme 一致);页眉切换钮删(只留文档级设置,顺手删 `previewMode` 死键);内嵌 viewer 上方保留原文标题(静态 div,不可点);默认方式设置 Other→Documents 页(用户审批);Other 续清(用户审批):开发者模式→Advanced、高级视图＋每页条数→Documents、移动确认只留目录齿轮(删 Other 侧),排序＋上传目录留守,死键 `datatable`/`otherSection` 八语同删;面板 flex 吸留白(文档钉宽,面板 460→728,隐藏侧栏时;无面板 800 不变);内嵌改 aspect-ratio 高(一整页,736×1001 实测);Document size 进文档级 Metadata 下拉(跟随默认/S/M/L),全局变默认项(`resolveDocSize`;700 与跟随默认渲染实测,Large 同路未单独渲染)。

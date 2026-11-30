@@ -66,6 +66,7 @@ export default {
     showTags: '문서 태그 표시',
     showUpdated: '마지막 수정 시간 표시',
     total: '문서 {count}개',
+    title: '디렉터리',
     treeOrder: '문서 트리 순서',
   },
 

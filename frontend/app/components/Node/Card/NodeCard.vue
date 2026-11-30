@@ -24,7 +24,7 @@
         <span>{{ shortDate(node.created_timestamp) }}</span>
       </div>
       <div class="footer-item">
-        <span>{{ useViewedDate ? t('nodes.container.recentTab') : 'Updated' }} : {{ shortDate(displayDate) }}</span>
+        <span>{{ useViewedDate ? t('nodes.container.recentTab') : t('nodes.document.lastUpdated') }} : {{ shortDate(displayDate) }}</span>
       </div>
     </footer>
   </div>

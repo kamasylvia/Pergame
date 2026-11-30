@@ -66,6 +66,7 @@ export default {
     showTags: '顯示文件標籤',
     showUpdated: '顯示最後修改時間',
     total: '共 {count} 篇',
+    title: '目錄',
     treeOrder: '文件樹順序',
   },
 

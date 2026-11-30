@@ -66,6 +66,7 @@ export default {
     showTags: 'Mostra etichette del documento',
     showUpdated: 'Mostra ultima modifica',
     total: '{count} documenti',
+    title: 'Sommario',
     treeOrder: 'Ordine albero documenti',
   },
 

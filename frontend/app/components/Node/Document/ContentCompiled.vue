@@ -326,7 +326,20 @@ function runAbcRender() {
 function runDataviewRender() {
   if (!rootElement.value) return;
   const config = useRuntimeConfig();
-  renderDataviewBlocks(rootElement.value, config.public.baseApi || '', props.node, id => nodesStore.getById(id));
+  renderDataviewBlocks(rootElement.value, config.public.baseApi || '', props.node, id => nodesStore.getById(id), {
+    columns: {
+      name: t('dataview.columns.name'),
+      created_timestamp: t('dataview.columns.created'),
+      updated_timestamp: t('dataview.columns.updated'),
+      viewed_timestamp: t('dataview.columns.viewed'),
+      tags: t('dataview.columns.tags'),
+      description: t('dataview.columns.description'),
+      role: t('dataview.columns.role'),
+    },
+    empty: t('dataview.empty'),
+    emptyQuery: t('dataview.emptyQuery'),
+    noContainer: t('dataview.noContainer'),
+  });
 }
 
 function runCodeEmbeds() {

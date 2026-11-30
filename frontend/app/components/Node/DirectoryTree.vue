@@ -1,7 +1,7 @@
 <template>
   <section class="directory-tree">
     <div class="tree-header">
-      <h2>目录 <span v-if="docTotal >= 0" class="doc-total">{{ t('nodes.directory.total', { count: docTotal }) }}</span></h2>
+      <h2>{{ t('nodes.directory.title') }} <span v-if="docTotal >= 0" class="doc-total">{{ t('nodes.directory.total', { count: docTotal }) }}</span></h2>
       <div class="header-actions" :title="t('nodes.directory.selected', { count: selection.size })">
         <AppCheck v-if="renderedIds.size" :model-value="allSelected" @change="toggleAll" />
         <AppButton v-if="selection.size" type="secondary" small @click="bulkCopy">{{ t('nodes.directory.copyTo') }}</AppButton>
@@ -51,7 +51,7 @@
       </li>
     </ul>
     </template>
-    <span v-else class="dataview-empty">No results</span>
+    <span v-else class="dataview-empty">{{ t('nodes.container.noDocuments') }}</span>
   </section>
 </template>
 

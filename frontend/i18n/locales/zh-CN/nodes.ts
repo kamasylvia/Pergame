@@ -66,6 +66,7 @@ export default {
     showTags: '显示文档标签',
     showUpdated: '显示最后修改时间',
     total: '共 {count} 篇',
+    title: '目录',
     treeOrder: '文档树顺序',
   },
 

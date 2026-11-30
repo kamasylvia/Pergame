@@ -66,6 +66,7 @@ export default {
     showTags: 'Show document tags',
     showUpdated: 'Show last modified time',
     total: '{count} documents',
+    title: 'Directory',
     treeOrder: 'Document tree order',
   },
 
