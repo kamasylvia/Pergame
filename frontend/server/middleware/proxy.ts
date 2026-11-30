@@ -17,13 +17,17 @@
  * proxyRequest covers every method including multipart uploads — Nitro's
  * default body limit does not apply to streamed proxy requests.
  */
+// NOTE: `defineEventHandler` (not `defineMiddleware`): only handlers are
+// awaited-and-chained in the current Nitro — a no-return middleware swallows
+// EVERY request (all pages 404; the router never runs). Handlers fall
+// through on `undefined` and proxy on a returned response.
 export default defineEventHandler(async (event) => {
   const path = event.path;
   const cfg = useRuntimeConfig(event);
 
-  if (path === "/api" || path.startsWith("/api/")) {
-    const target = cfg.public.apiProxyTarget;
-    if (!target) return; // proxy disabled — fall through to normal handling
+  if (path === '/api' || path.startsWith('/api/')) {
+    const target = cfg.public.apiProxyTarget as string | undefined;
+    if (!target) return undefined; // proxy disabled — fall through to normal handling
     // h3's `getProxyRequestHeaders` lists `accept` as ignored, so the
     // upstream only ever saw undici's `*/*`. That is fatal for content
     // negotiation the API does care about: `/api/mcp` answers 406 unless the
