@@ -1,9 +1,9 @@
 <template>
   <section class="directory-tree">
     <div class="tree-header">
+      <AppCheck v-if="renderedIds.size" :model-value="allSelected" class="select-all" :title="t('nodes.directory.selected', { count: selection.size })" @change="toggleAll" />
       <h2>{{ t('nodes.directory.title') }} <span v-if="docTotal >= 0" class="doc-total">{{ t('nodes.directory.total', { count: docTotal }) }}</span></h2>
-      <div class="header-actions" :title="t('nodes.directory.selected', { count: selection.size })">
-        <AppCheck v-if="renderedIds.size" :model-value="allSelected" @change="toggleAll" />
+      <div class="header-actions">
         <AppButton v-if="selection.size" type="secondary" small @click="bulkCopy">{{ t('nodes.directory.copyTo') }}</AppButton>
         <AppButton v-if="selection.size" type="secondary" small @click="bulkClone">{{ t('common.actions.cloneTo') }}</AppButton>
         <AppButton v-if="selection.size" type="secondary" small @click="bulkMove">{{ t('common.actions.moveTo') }}</AppButton>
@@ -319,9 +319,13 @@ watch(
   .tree-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     margin-bottom: 8px;
+    padding-left: 4px;
+
+    h2 {
+      flex: 1;
+    }
   }
 
   .header-actions {
