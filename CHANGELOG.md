@@ -2,7 +2,14 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
-## [0.0.19] - 2026-11-29
+## [0.0.20] - 2026-11-30
+
+- Folder overview: the recent-documents table becomes the Recent activity timeline shared with Home (day groups, times), grouped by view time.
+- Folder overview: Directory heading and dataview labels/empty states follow the UI language (8 locales); fixes hardcoded Chinese strings under English.
+- Directory tree: select-all checkbox moves before the Directory title, aligned with row checkboxes; the header rule spans the full width with the box centered on the title.
+- API: token-auth REST content endpoints plus writable description/tags over MCP.
+- Agent skills: shared-memory skills for external agents (`skills/`).
+- CI: clippy no longer gates the missing-docs backlog.
 
 - Editor: with autosave off, leaving with unsaved changes now asks first — Discard changes restores the document to how it was when the editor opened, Keep editing stays. Autosave on keeps saving on exit.
 - Editor: Format document (toolbar, right group) and `Shift+Alt+F` run prettier over the markdown, then pangu CJK spacing over prose only; code fences, inline code and math stay untouched, and one undo reverts the format.
