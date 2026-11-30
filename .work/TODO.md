@@ -11,6 +11,7 @@
 
 - [x] **官方 viewer 整页**:mozilla/pdf.js v6.5.438 `gulp generic` vendor 到 `public/pdfjs`(裁 locale/测试/debug,8MB,布局照搬);`ResourcePreviewModal` 止损删(存活半天,被面板取代);`![pdf]` 与内嵌模式改整页 iframe。
 - [x] **思源式批注(只做双链,不写文件)**:`pdf_annotations`＋`annotation_refs`(migration 0016,quads=PDF 点坐标);CRUD/refs API(读=文件 Read,写=创建者或文件 Update,create 限 PDF);`#annotation:` reconcile  ride `reconcile_refs`＋restore 回填;`pdf_annotations_lifecycle` 绿。
+- [x] **目录头线贯通＋框题居中**:线从全局 h2 边框移到 `.tree-header`(贯通 895,框 x=4 在线上);h2 去边框/清全局 `padding-bottom:10`,标题包 span 进 flex;框去全局 `label{margin:2px}`。vdy=0.0 实测,eslint/stylelint 6 基线内。
 - [x] **目录全选框左移**:`header-actions` 右侧框挪到 `Directory` 标题前,头左 padding 4 对行内框 x(dx=0.0 实测);选中数 title 跟框走。浏览器实测全选 2/2＋Delete(2) 出现,eslint 干净,stylelint 6=基线内(基线 8)。
 - [x] **:3000 打不开根修**:四天老 nuxt 进程卡死(端口开、120s 零字节)＋三天老后端卡死(直连 20s 超时),双双重启;重启后全页 404 系 `server/middleware/proxy.ts` 无返回吞请求(删档即 200 对照),加 NOTE + 显式 `return undefined`。现 login/dashboard/API 代理全 200,前后端已挂回 o2ctl。
 - [x] **文件夹 Recent 并轨 Home**:抽 `NodeActivityTimeline`(按日分组＋时间,时间取值 prop 化),Home 与文件夹共用;文件夹表格改时间线、标题与 Home 同 key(`dashboard.sections.recentActivity`);`目录` 硬编码→`nodes.directory.title`(八语新 key)。同批扫同类硬编码:dataview 块列头/空态经 `dataview.*` 新 key(八语)由调用方注入、树空态/卡片 `Updated` 走既有 key。typecheck 回归基线 16(全 pre-existing);浏览器实测文件夹页 Directory＋Recent activity、Home 未动。

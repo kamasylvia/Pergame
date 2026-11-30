@@ -2,7 +2,7 @@
   <section class="directory-tree">
     <div class="tree-header">
       <AppCheck v-if="renderedIds.size" :model-value="allSelected" class="select-all" :title="t('nodes.directory.selected', { count: selection.size })" @change="toggleAll" />
-      <h2>{{ t('nodes.directory.title') }} <span v-if="docTotal >= 0" class="doc-total">{{ t('nodes.directory.total', { count: docTotal }) }}</span></h2>
+      <h2><span class="dir-title">{{ t('nodes.directory.title') }}</span><span v-if="docTotal >= 0" class="doc-total">{{ t('nodes.directory.total', { count: docTotal }) }}</span></h2>
       <div class="header-actions">
         <AppButton v-if="selection.size" type="secondary" small @click="bulkCopy">{{ t('nodes.directory.copyTo') }}</AppButton>
         <AppButton v-if="selection.size" type="secondary" small @click="bulkClone">{{ t('common.actions.cloneTo') }}</AppButton>
@@ -321,10 +321,25 @@ watch(
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
+    padding-bottom: 6px;
     padding-left: 4px;
+    border-bottom: 1px solid var(--border);
+
+    .select-all {
+      margin: 0;
+    }
 
     h2 {
+      display: flex;
       flex: 1;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 20px;
     }
   }
 
@@ -396,10 +411,14 @@ watch(
   }
 
   .doc-total {
+    margin-left: 8px;
     font-size: 0.8rem;
     font-weight: 400;
     color: var(--text-secondary);
-    margin-left: 8px;
+  }
+
+  .tree-header .doc-total {
+    margin-left: 0;
   }
 
   .tree-roots {
