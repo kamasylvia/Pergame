@@ -2,6 +2,11 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
+## [0.0.21] - 2026-12-05
+
+- MCP: remote clients no longer get `403 Host header is not allowed`; rmcp's loopback-only Host guard is disabled (`/api/mcp` still requires a bearer token).
+- Editor: `Cmd/Ctrl+/` inside a fenced code block now uses that language's comment syntax (YAML `#`, JS `//`, SQL `--`, HTML `<!-- -->`, CSS `/* */`, …) and toggles off cleanly.
+
 ## [0.0.20] - 2026-11-30
 
 - Folder overview: the recent-documents table becomes the Recent activity timeline shared with Home (day groups, times), grouped by view time.
