@@ -41,6 +41,7 @@ export default {
       role: '角色',
     },
     noUsers: '找不到使用者。',
+    roleHint: '只有一個管理員:設為 Admin 會把管理員角色從目前管理員轉移過來。',
     roles: {
       admin: '管理員',
       user: '使用者',

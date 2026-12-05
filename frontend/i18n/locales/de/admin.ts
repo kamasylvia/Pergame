@@ -41,6 +41,7 @@ export default {
       role: 'Rolle',
     },
     noUsers: 'Es wurden keine Benutzer gefunden',
+    roleHint: 'Genau ein Admin: „Admin“ überträgt die Rolle vom aktuellen Admin.',
     roles: {
       admin: 'Admin',
       user: 'Benutzer',

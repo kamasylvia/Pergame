@@ -25,6 +25,7 @@
             <option :value="1">User</option>
             <option :value="2">Admin</option>
           </select>
+          <small>{{ t('admin.users.roleHint') }}</small>
         </div>
         <div class="user-detail">
           <label for="role">Account Type</label>
@@ -78,6 +79,7 @@ const route = useRoute();
 const router = useRouter();
 const { avatarURL } = useApi();
 const { numericDate } = useDateFormatters();
+const { t } = useI18nT();
 
 const user = ref<User | undefined>(undefined);
 

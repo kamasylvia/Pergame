@@ -41,6 +41,7 @@ export default {
       role: 'Role',
     },
     noUsers: 'No users found.',
+    roleHint: 'Exactly one admin: choosing Admin transfers the role from the current admin.',
     roles: {
       admin: 'Admin',
       user: 'User',

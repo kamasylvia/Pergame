@@ -41,6 +41,7 @@ export default {
       role: '역할',
     },
     noUsers: '사용자가 없습니다.',
+    roleHint: '관리자는 한 명뿐입니다. Admin을 선택하면 현재 관리자에게서 역할이 이전됩니다.',
     roles: {
       admin: '관리자',
       user: '사용자',

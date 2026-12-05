@@ -1,10 +1,9 @@
 //! Startup admin bootstrap.
 //!
-//! `ADMIN_ACCOUNT` (one UUID) is an **additive** bootstrap: that user is
-//! promoted to admin (2) at startup and nobody is ever demoted. Unset/blank is
-//! a no-op, so dashboard-granted roles persist. `ADMIN_ACCOUNTS` (plural) is
-//! still read as a deprecated fallback but only its first entry is used.
-//! Bit-flag values mirror `permissions/constants.go`:
+//! `ADMIN_ACCOUNT` (one UUID) is a **bootstrap**: if the instance has no
+//! administrator yet, that user is promoted to admin (2). Once an admin exists
+//! the env var is ignored, so dashboard-managed roles persist. Unset/blank is
+//! a no-op. Bit-flag values mirror `permissions/constants.go`:
 //! RoleAdministrator = 1<<1 = 2.
 
 use toasty::Db;
@@ -23,14 +22,7 @@ fn parse_admin_account(raw: Option<&str>) -> Option<String> {
 }
 
 fn configured_admin() -> Option<String> {
-    if let Ok(value) = std::env::var("ADMIN_ACCOUNT") {
-        return parse_admin_account(Some(&value));
-    }
-    if let Ok(value) = std::env::var("ADMIN_ACCOUNTS") {
-        tracing::warn!("ADMIN_ACCOUNTS is deprecated; set ADMIN_ACCOUNT with a single user ID");
-        return parse_admin_account(Some(&value));
-    }
-    None
+    parse_admin_account(std::env::var("ADMIN_ACCOUNT").ok().as_deref())
 }
 
 /// Promotes the configured account at startup; never demotes anyone.
@@ -43,6 +35,26 @@ pub async fn load_app_admins(db: &mut Db) {
         tracing::warn!(%id_str, "app-admins: invalid admin user ID");
         return;
     };
+
+    // The instance owns the role once an admin exists; ADMIN_ACCOUNT is only a
+    // way back in for a fresh install (or an instance with no admin).
+    match crate::models::User::all()
+        .filter(crate::models::User::fields().role().eq(ROLE_ADMIN))
+        .count()
+        .exec(db)
+        .await
+    {
+        Ok(0) => {}
+        Ok(_) => {
+            tracing::info!("app-admins: administrator already set; ADMIN_ACCOUNT ignored");
+            return;
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "app-admins: failed to count admins");
+            return;
+        }
+    }
+
     match crate::models::User::filter_by_id(id).first().exec(db).await {
         Ok(Some(user)) => {
             if user.role != ROLE_ADMIN {

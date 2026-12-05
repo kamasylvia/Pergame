@@ -103,15 +103,27 @@ pub async fn update_user(
         }
     }
 
-    // Role: admins only; other callers' role field is ignored like the other
-    // admin-only fields. Demoting the last admin would lock the instance.
+    // Role: admins only, and the instance has exactly one administrator.
+    // Promoting someone transfers the role: the previous admin is demoted in
+    // the same transaction. Demoting the only admin is rejected.
     let mut role = db_user.role;
     if is_admin && let Some(new_role) = body.role {
         if !valid_role(new_role) {
             return Err(ApiError::BadRequest("invalid role".into()));
         }
         if new_role != db_user.role {
-            if db_user.role == ROLE_ADMIN && new_role != ROLE_ADMIN {
+            if new_role == ROLE_ADMIN {
+                let mut tx = state.db.begin().await?;
+                sqlx::query("UPDATE users SET role = 1 WHERE role = 2 AND id <> $1")
+                    .bind(db_user.id)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query("UPDATE users SET role = 2 WHERE id = $1")
+                    .bind(db_user.id)
+                    .execute(&mut *tx)
+                    .await?;
+                tx.commit().await?;
+            } else {
                 let (admins,): (i64,) = sqlx::query_as("SELECT count(*) FROM users WHERE role = 2")
                     .fetch_one(&state.db)
                     .await?;
