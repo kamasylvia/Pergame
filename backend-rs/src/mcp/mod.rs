@@ -209,12 +209,20 @@ pub fn service(
     server::PergameMcp,
     rmcp::transport::streamable_http_server::session::local::LocalSessionManager,
 > {
+    // rmcp defaults to allowing loopback Hosts only (DNS-rebinding guard for
+    // local servers). This instance sits behind the frontend proxy, tailscale
+    // and arbitrary container hostnames, and `/api/mcp` authenticates solely
+    // with a bearer token (no cookies), so Host filtering only breaks real
+    // clients (issue #39) without protecting ambient credentials.
+    let config =
+        rmcp::transport::streamable_http_server::tower::StreamableHttpServerConfig::default()
+            .disable_allowed_hosts();
     rmcp::transport::streamable_http_server::tower::StreamableHttpService::new(
         move || Ok(server::PergameMcp::new(state.clone())),
         Arc::new(
             rmcp::transport::streamable_http_server::session::local::LocalSessionManager::default(),
         ),
-        rmcp::transport::StreamableHttpServerConfig::default(),
+        config,
     )
 }
 

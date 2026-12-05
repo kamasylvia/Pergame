@@ -75,3 +75,7 @@
 - **`create_note` / `update_note` 接受 `description` 与 `tags`**:与 REST 同校验(各 ≤250 字符),更新时空串即清空;`update_note` 的「nothing to update」判定同步纳入这两个字段。
 - **API token 同时认证 REST 内容面**(CLI 需求):`AuthUser` 提取器先看 `Authorization: Bearer pgm_…`,再回落 cookie。token 只允许内容路径 —— `/api/nodes…`、`POST /api/resources` 与 `/api/resources/{uuid}/file…`、`GET /api/users/@me`;账号、token 管理、admin、backup、插件路由一律 403(必须 session cookie),避免泄露 token 后提权/改密。`last_used_timestamp` 每 token 每分钟最多写一次。
 - 代码位置:`src/auth/token.rs`(token 原语 + 路径白名单 + 单测)、`src/auth/middleware.rs`(bearer 优先)、`src/mcp/{mod,server}.rs`。
+
+## 2026-12-05 修复:Host 403(issue #39)
+
+rmcp `StreamableHttpServerConfig` 默认只放行 loopback Host(DNS-rebinding 守卫,面向本地服务)。本实例在 frontend 代理 + tailscale + 容器主机名之后,且 `/api/mcp` 只认 Bearer token(无 cookie/环境凭据),Host 过滤只会让所有真实客户端 403(含容器内 `127.0.0.1:8200`)。改为 `.disable_allowed_hosts()`;`allowed_origins` 保持默认(空 = 不校验)。
