@@ -1,20 +1,18 @@
-//! Startup admin-role reconciliation (Go `userService.LoadAppAdmins` parity).
+//! Startup admin bootstrap.
 //!
-//! `ADMIN_ACCOUNTS` (comma-separated UUID strings) is the source of truth:
-//! existing admins not on the list are demoted to the regular role (1), listed
-//! users are promoted to admin (2). Bit-flag values mirror
-//! `permissions/constants.go`: RoleNone = 1<<0 = 1, RoleAdministrator = 1<<1 = 2.
+//! `ADMIN_ACCOUNTS` (comma-separated UUID strings) is an **additive** allowlist:
+//! listed users are promoted to admin (2) at startup, and nobody is ever
+//! demoted. Roles granted from the dashboard are therefore persistent; the env
+//! var only guarantees a way back in after a fresh install. Unset/blank is a
+//! no-op. Bit-flag values mirror `permissions/constants.go`:
+//! RoleAdministrator = 1<<1 = 2.
 
-use sqlx::PgPool;
 use toasty::Db;
 use uuid::Uuid;
 
-const ROLE_NONE: i32 = 1; // 1 << 0
 const ROLE_ADMIN: i32 = 2; // 1 << 1
 
-/// Parses `ADMIN_ACCOUNTS`: `None` when unset or blank, so the app-managed
-/// roles survive restarts. A non-empty list stays authoritative (listed users
-/// promoted, everyone else demoted) for Go parity.
+/// Parses `ADMIN_ACCOUNTS`: `None` when unset or blank (no-op).
 fn parse_admin_accounts(raw: Option<&str>) -> Option<Vec<String>> {
     let raw = raw?;
     let ids: Vec<String> = raw
@@ -25,8 +23,8 @@ fn parse_admin_accounts(raw: Option<&str>) -> Option<Vec<String>> {
     if ids.is_empty() { None } else { Some(ids) }
 }
 
-/// Reconcile user roles against `ADMIN_ACCOUNTS` (promote listed, demote the rest).
-pub async fn load_app_admins(db: &mut Db, sql: &PgPool) {
+/// Promotes the `ADMIN_ACCOUNTS` users; never demotes anyone.
+pub async fn load_app_admins(db: &mut Db) {
     let Some(admin_ids) = parse_admin_accounts(std::env::var("ADMIN_ACCOUNTS").ok().as_deref())
     else {
         // Unset/blank: roles are managed at runtime (admin dashboard). The old
@@ -35,32 +33,6 @@ pub async fn load_app_admins(db: &mut Db, sql: &PgPool) {
         tracing::info!("app-admins: ADMIN_ACCOUNTS unset/empty; keeping current roles");
         return;
     };
-
-    // Demote existing admins that are not in the current list (sqlx escape
-    // hatch: toasty 0.11 lacks a generic list-by-field query surface).
-    let rows =
-        sqlx::query_as::<_, (Uuid, String)>("SELECT id, username FROM users WHERE role = $1")
-            .bind(ROLE_ADMIN)
-            .fetch_all(sql)
-            .await;
-    let Ok(rows) = rows else {
-        tracing::warn!("app-admins: failed to load existing admin users");
-        return;
-    };
-    for (id, username) in rows {
-        let id_str = id.to_string();
-        if !admin_ids.contains(&id_str) {
-            match crate::models::User::filter_by_id(id)
-                .update()
-                .role(ROLE_NONE)
-                .exec(db)
-                .await
-            {
-                Ok(_) => tracing::info!("app-admins: user {} set to regular role", username),
-                Err(e) => tracing::error!(error = %e, %username, "failed to demote user"),
-            }
-        }
-    }
 
     // Promote users listed in ADMIN_ACCOUNTS.
     for id_str in &admin_ids {

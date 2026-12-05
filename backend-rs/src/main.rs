@@ -84,8 +84,8 @@ async fn main() {
     // Middleware needs the lock registry; install it once at startup.
     locks::install(state.locks.clone());
 
-    // Admin-role reconciliation (ADMIN_ACCOUNTS env, Go LoadAppAdmins parity).
-    auth::admins::load_app_admins(&mut state.toasty.clone(), &state.db).await;
+    // Admin bootstrap: ADMIN_ACCOUNTS promotes listed users, never demotes.
+    auth::admins::load_app_admins(&mut state.toasty.clone()).await;
 
     // S3 bucket bootstrap (create main bucket idempotently; stays private).
     if let Some(storage) = &state.storage
