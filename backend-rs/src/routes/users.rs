@@ -139,10 +139,13 @@ pub async fn get_my_quota(
 /// GET /users/:id
 pub async fn get_user(
     State(state): State<AppState>,
-    _auth: AuthUser,
+    auth: AuthUser,
     Path(id): Path<String>,
 ) -> Result<ApiOk<crate::models::User>, ApiError> {
     let uid = Uuid::parse_str(&id).map_err(|_| ApiError::BadRequest("Invalid user ID".into()))?;
+    if auth.user_id() != uid && !crate::auth::guard::is_app_admin(auth.role) {
+        return Err(ApiError::Forbidden("forbidden".into()));
+    }
     let mut db = state.toasty.clone();
     let user = fetch_user(&mut db, uid).await?;
     Ok(ApiOk::ok(user))

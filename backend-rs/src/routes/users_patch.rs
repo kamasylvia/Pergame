@@ -42,6 +42,10 @@ pub const ROLE_ADMIN: i32 = 2;
 /// PATCH /users/{id} body (profile; type/TOTP-forced/quotas are admin-only).
 pub struct UpdateUserBody {
     #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub role: Option<i32>,
+    #[serde(default)]
     pub firstname: Option<String>,
     #[serde(default)]
     pub lastname: Option<String>,
@@ -80,6 +84,47 @@ pub async fn update_user(
         .flatten()
         .ok_or(ApiError::NotFound("not found".into()))?;
 
+    let is_admin = auth.role == ROLE_ADMIN;
+
+    // Username: self-service or admin, signup bounds, uniqueness.
+    let mut username = db_user.username.clone();
+    if let Some(raw) = body.username.as_deref() {
+        username = validate_username(raw)?;
+        if username != db_user.username {
+            let taken: Option<(Uuid,)> =
+                sqlx::query_as("SELECT id FROM users WHERE username = $1 AND id <> $2")
+                    .bind(&username)
+                    .bind(db_user.id)
+                    .fetch_optional(&state.db)
+                    .await?;
+            if taken.is_some() {
+                return Err(ApiError::Conflict("username already taken".into()));
+            }
+        }
+    }
+
+    // Role: admins only; other callers' role field is ignored like the other
+    // admin-only fields. Demoting the last admin would lock the instance.
+    let mut role = db_user.role;
+    if is_admin && let Some(new_role) = body.role {
+        if !valid_role(new_role) {
+            return Err(ApiError::BadRequest("invalid role".into()));
+        }
+        if new_role != db_user.role {
+            if db_user.role == ROLE_ADMIN && new_role != ROLE_ADMIN {
+                let (admins,): (i64,) = sqlx::query_as("SELECT count(*) FROM users WHERE role = 2")
+                    .fetch_one(&state.db)
+                    .await?;
+                if admins <= 1 {
+                    return Err(ApiError::BadRequest(
+                        "cannot demote the last admin account".into(),
+                    ));
+                }
+            }
+            role = new_role;
+        }
+    }
+
     // Only admins may change type / TOTP-forced / quotas; type must be 0 or 1.
     // Quotas use double-Option: absent = keep, null = clear to config fallback.
     let (user_type, totp_forced, max_file_size, max_total_size) = if auth.role == ROLE_ADMIN {
@@ -116,6 +161,8 @@ pub async fn update_user(
 
     User::filter_by_id(db_user.id)
         .update()
+        .username(username)
+        .role(role)
         .firstname(body.firstname.or(db_user.firstname.clone()))
         .lastname(body.lastname.or(db_user.lastname.clone()))
         .avatar(body.avatar.or(db_user.avatar.clone()))
@@ -207,6 +254,20 @@ pub async fn update_password(
     Ok(ApiOk::ok(json!("Password updated successfully")))
 }
 
+fn validate_username(raw: &str) -> Result<String, ApiError> {
+    let name = raw.trim();
+    if name.len() < 5 || name.len() > 30 {
+        return Err(ApiError::BadRequest(
+            "Username must be between 5 and 30 characters.".into(),
+        ));
+    }
+    Ok(name.to_string())
+}
+
+fn valid_role(role: i32) -> bool {
+    role == 1 || role == ROLE_ADMIN
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -230,5 +291,16 @@ mod tests {
             role: ROLE_ADMIN,
         };
         assert!(require_user_access(&admin, other).is_ok());
+    }
+
+    #[test]
+    fn username_and_role_validation() {
+        assert_eq!(validate_username("  alice  ").unwrap(), "alice");
+        assert!(validate_username("abcd").is_err());
+        assert!(validate_username(&"a".repeat(31)).is_err());
+        assert!(valid_role(1));
+        assert!(valid_role(ROLE_ADMIN));
+        assert!(!valid_role(0));
+        assert!(!valid_role(3));
     }
 }
