@@ -1,4 +1,5 @@
 import type { KeyBinding } from '@codemirror/view';
+import { toggleCommentSmart } from './editorComment';
 
 export function createKeymaps(commands: { exec: (action: string, payload?: string) => void }) {
   const markdownKeysmap: readonly KeyBinding[] = [
@@ -240,6 +241,11 @@ export function createKeymaps(commands: { exec: (action: string, payload?: strin
     },
 
     // Other
+    {
+      key: 'Mod-/',
+      stopPropagation: true,
+      run: view => toggleCommentSmart(view),
+    },
     {
       key: 'Mod-Shift-x',
       stopPropagation: true,
