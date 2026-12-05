@@ -39,7 +39,7 @@ Once the containers are running:
 
 > [!NOTE]
 > No default account is created. You can register a new user directly from the frontend.  
-> If you want to make it admin of application, add the account ID to the `ADMIN_ACCOUNTS` variable.
+> If you want to make it admin of application, add the account ID to the `ADMIN_ACCOUNT` variable.
 
 ## Configuration (Environment Variables)
 
@@ -93,7 +93,7 @@ BACKEND_EXTERNAL_PORT=8201
 COOKIE_DOMAIN=localhost:8200
 ALLOW_UNSECURE=true
 JWT_SECRET=your-secure-jwt-secret-key-change-this-in-production
-ADMIN_ACCOUNTS=id1,id2,id3
+ADMIN_ACCOUNT=<user-id>
 ```
 
 These variables configure the backend API service.
@@ -108,7 +108,7 @@ These variables configure the backend API service.
   - If misconfigured, login will appear to work but users will be instantly logged out
 - `ALLOW_UNSECURE`: If set to `true`, HTTP connections are allowed (useful for local and dev). In production, it is recommended to set this to `false` to enforce HTTPS.
 - `JWT_SECRET`: Secret key used to sign JWT tokens. You should change this to a random long string correcly generated (with openssl or similar) in production for security. Changing this value will invalidate all existing sessions.
-- `ADMIN_ACCOUNTS`: Comma-separated list of user IDs that should have admin privileges (e.g., `1,2,3`). Optional.
+- `ADMIN_ACCOUNT`: Single user ID promoted to administrator at startup. Optional; when unset, the first registered account becomes administrator.
 
 ### 4. Database — PostgreSQL
 

@@ -334,6 +334,7 @@ async fn create_user_from_oidc(
     let user_id = crate::types::new_id();
     let username = generate_unique_username(user_info.preferred_username.as_deref(), user_id);
     let now = now_ms();
+    let role = crate::auth::service::initial_role(db).await;
 
     let avatar = user_info.picture.as_deref().and_then(|p| {
         if p.len() <= 2048 && (p.starts_with("https://") || p.starts_with("http://")) {
@@ -348,7 +349,7 @@ async fn create_user_from_oidc(
         .username(username)
         .firstname(user_info.given_name.clone().filter(|s| !s.is_empty()))
         .lastname(user_info.family_name.clone().filter(|s| !s.is_empty()))
-        .role(1)
+        .role(role)
         .user_type(0)
         .avatar(avatar)
         .email(user_info.email.clone())

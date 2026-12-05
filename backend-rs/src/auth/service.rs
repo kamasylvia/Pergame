@@ -165,6 +165,15 @@ pub struct SignupInput {
     pub totp_forced: bool,
 }
 
+/// First-ever account becomes admin; later accounts start as regular users.
+/// Best effort on the count: two simultaneous first signups may both win.
+pub async fn initial_role(db: &mut Db) -> i32 {
+    match User::all().count().exec(db).await {
+        Ok(0) => 2,
+        _ => 1,
+    }
+}
+
 /// Create a local user (rejects duplicates, hashes the password).
 pub async fn signup(db: &mut Db, input: SignupInput) -> Result<User, ApiError> {
     if User::filter_by_username(&input.username)
@@ -177,6 +186,8 @@ pub async fn signup(db: &mut Db, input: SignupInput) -> Result<User, ApiError> {
     {
         return Err(ApiError::Conflict("Username already exists".into()));
     }
+
+    let role = initial_role(db).await;
 
     // Empty password triggers the "account created by admin" email flow in Go:
     // a set-password invitation JWT (sub only, no expiry — signSetToken parity)
@@ -228,7 +239,7 @@ pub async fn signup(db: &mut Db, input: SignupInput) -> Result<User, ApiError> {
         username: input.username,
         firstname: input.firstname,
         lastname: input.lastname,
-        role: 1,
+        role,
         user_type: input.user_type,
         avatar: input.avatar,
         email: input.email,

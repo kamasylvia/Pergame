@@ -1,10 +1,10 @@
 //! Startup admin bootstrap.
 //!
-//! `ADMIN_ACCOUNTS` (comma-separated UUID strings) is an **additive** allowlist:
-//! listed users are promoted to admin (2) at startup, and nobody is ever
-//! demoted. Roles granted from the dashboard are therefore persistent; the env
-//! var only guarantees a way back in after a fresh install. Unset/blank is a
-//! no-op. Bit-flag values mirror `permissions/constants.go`:
+//! `ADMIN_ACCOUNT` (one UUID) is an **additive** bootstrap: that user is
+//! promoted to admin (2) at startup and nobody is ever demoted. Unset/blank is
+//! a no-op, so dashboard-granted roles persist. `ADMIN_ACCOUNTS` (plural) is
+//! still read as a deprecated fallback but only its first entry is used.
+//! Bit-flag values mirror `permissions/constants.go`:
 //! RoleAdministrator = 1<<1 = 2.
 
 use toasty::Db;
@@ -12,75 +12,74 @@ use uuid::Uuid;
 
 const ROLE_ADMIN: i32 = 2; // 1 << 1
 
-/// Parses `ADMIN_ACCOUNTS`: `None` when unset or blank (no-op).
-fn parse_admin_accounts(raw: Option<&str>) -> Option<Vec<String>> {
-    let raw = raw?;
-    let ids: Vec<String> = raw
-        .split(',')
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
-    if ids.is_empty() { None } else { Some(ids) }
+/// One configured admin ID; trims and, for the legacy list, takes the first entry.
+fn parse_admin_account(raw: Option<&str>) -> Option<String> {
+    let first = raw?.split(',').next()?.trim();
+    if first.is_empty() {
+        None
+    } else {
+        Some(first.to_string())
+    }
 }
 
-/// Promotes the `ADMIN_ACCOUNTS` users; never demotes anyone.
+fn configured_admin() -> Option<String> {
+    if let Ok(value) = std::env::var("ADMIN_ACCOUNT") {
+        return parse_admin_account(Some(&value));
+    }
+    if let Ok(value) = std::env::var("ADMIN_ACCOUNTS") {
+        tracing::warn!("ADMIN_ACCOUNTS is deprecated; set ADMIN_ACCOUNT with a single user ID");
+        return parse_admin_account(Some(&value));
+    }
+    None
+}
+
+/// Promotes the configured account at startup; never demotes anyone.
 pub async fn load_app_admins(db: &mut Db) {
-    let Some(admin_ids) = parse_admin_accounts(std::env::var("ADMIN_ACCOUNTS").ok().as_deref())
-    else {
-        // Unset/blank: roles are managed at runtime (admin dashboard). The old
-        // Go parity demoted every admin here, which left instances with zero
-        // admins after a restart.
-        tracing::info!("app-admins: ADMIN_ACCOUNTS unset/empty; keeping current roles");
+    let Some(id_str) = configured_admin() else {
+        tracing::info!("app-admins: ADMIN_ACCOUNT unset/blank; keeping current roles");
         return;
     };
-
-    // Promote users listed in ADMIN_ACCOUNTS.
-    for id_str in &admin_ids {
-        let Ok(id) = Uuid::parse_str(id_str) else {
-            tracing::warn!(%id_str, "app-admins: invalid admin user ID");
-            continue;
-        };
-        match crate::models::User::filter_by_id(id).first().exec(db).await {
-            Ok(Some(user)) => {
-                if user.role != ROLE_ADMIN {
-                    match crate::models::User::filter_by_id(user.id)
-                        .update()
-                        .role(ROLE_ADMIN)
-                        .exec(db)
-                        .await
-                    {
-                        Ok(_) => {
-                            tracing::info!("app-admins: user {} granted admin role", user.username)
-                        }
-                        Err(e) => {
-                            tracing::warn!(error = %e, username = %user.username, "failed to promote user")
-                        }
+    let Ok(id) = Uuid::parse_str(&id_str) else {
+        tracing::warn!(%id_str, "app-admins: invalid admin user ID");
+        return;
+    };
+    match crate::models::User::filter_by_id(id).first().exec(db).await {
+        Ok(Some(user)) => {
+            if user.role != ROLE_ADMIN {
+                match crate::models::User::filter_by_id(user.id)
+                    .update()
+                    .role(ROLE_ADMIN)
+                    .exec(db)
+                    .await
+                {
+                    Ok(_) => {
+                        tracing::info!("app-admins: user {} granted admin role", user.username)
+                    }
+                    Err(e) => {
+                        tracing::warn!(error = %e, username = %user.username, "failed to promote user")
                     }
                 }
             }
-            _ => {
-                tracing::warn!(%id_str, "app-admins: failed to load admin user (check ID and existence)");
-            }
+        }
+        _ => {
+            tracing::warn!(%id_str, "app-admins: failed to load admin user (check ID and existence)")
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
-    use super::parse_admin_accounts;
+    use super::parse_admin_account;
 
     #[test]
-    fn unset_or_blank_leaves_roles_alone() {
-        assert_eq!(parse_admin_accounts(None), None);
-        assert_eq!(parse_admin_accounts(Some("")), None);
-        assert_eq!(parse_admin_accounts(Some("  ,  ")), None);
+    fn unset_or_blank_is_none() {
+        assert_eq!(parse_admin_account(None), None);
+        assert_eq!(parse_admin_account(Some("")), None);
+        assert_eq!(parse_admin_account(Some("  ")), None);
     }
 
     #[test]
-    fn list_is_trimmed_and_ordered() {
-        assert_eq!(
-            parse_admin_accounts(Some(" id1, id2 ,, id3 ")),
-            Some(vec!["id1".into(), "id2".into(), "id3".into()])
-        );
+    fn single_account_is_trimmed_and_legacy_list_takes_first() {
+        assert_eq!(parse_admin_account(Some(" abc ")), Some("abc".into()));
+        assert_eq!(parse_admin_account(Some("a, b")), Some("a".into()));
     }
 }

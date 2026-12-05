@@ -32,7 +32,7 @@ cargo run        # BACKEND_PORT (default 8201), CONFIG_PATH overrides the toml
 
 Environment variables mirror the Go backend (`DATABASE_*`, `JWT_SECRET`,
 `COOKIE_DOMAIN`, `FRONTEND_URL`, `ALLOW_UNSECURE`, `S3_*`, `SMTP_*`,
-`OIDC_1_*`..`OIDC_10_*`, `ADMIN_ACCOUNTS`, `CONFIG_DISABLE_SIGNUP`,
+`OIDC_1_*`..`OIDC_10_*`, `ADMIN_ACCOUNT`, `CONFIG_DISABLE_SIGNUP`,
 `CONFIG_DISABLE_NATIVE_LOGIN`).
 
 Migrations run automatically at startup (sqlx, embedded `migrations/`).
