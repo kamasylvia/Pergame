@@ -36,6 +36,7 @@ pub async fn get_admin_config(
     require_admin(&auth)?;
     Ok(ApiOk::ok(json!({
         "disable_signup": signup_disabled(&state.db).await?,
+        "instance_id": crate::target::owner::instance_id(),
     })))
 }
 

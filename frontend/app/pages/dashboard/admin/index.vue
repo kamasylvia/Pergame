@@ -71,7 +71,10 @@
           </label>
           <p class="instance-hint">{{ t('admin.instance.disableSignupHint') }}</p>
 
-          <AppButton type="primary" :disabled="savingConfig" @click="saveConfig">{{ t('common.actions.save') }}</AppButton>
+          <div class="actions-row">
+            <AppButton type="primary" :disabled="savingConfig" @click="saveConfig">{{ t('common.actions.save') }}</AppButton>
+            <AppButton type="secondary" @click="router.push('/dashboard/admin/rebuild')">{{ t('admin.rebuild.open') }}</AppButton>
+          </div>
         </article>
       </section>
 

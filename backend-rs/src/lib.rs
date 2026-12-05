@@ -29,6 +29,7 @@ pub mod oidc;
 pub mod plugins_manifest;
 pub mod plugins_render;
 pub mod quota;
+pub mod rebuild;
 pub mod repo;
 pub mod response;
 pub mod restore;

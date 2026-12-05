@@ -235,6 +235,17 @@ async fn main() {
                 .layer(axum::extract::DefaultBodyLimit::max(256 * 1024 * 1024)),
         )
         .route(
+            "/api/admin/rebuild/tokens",
+            post(routes::rebuild::create_token),
+        )
+        .route("/api/admin/rebuild/push", post(routes::rebuild::push))
+        .route("/api/rebuild/introspect", post(routes::rebuild::introspect))
+        .route(
+            "/api/rebuild/import",
+            post(routes::rebuild::import_bundle)
+                .layer(axum::extract::DefaultBodyLimit::max(1024 * 1024 * 1024)),
+        )
+        .route(
             "/api/admin/backup/targets",
             get(routes::admin_backup::list_targets).post(routes::admin_backup::create_target),
         )

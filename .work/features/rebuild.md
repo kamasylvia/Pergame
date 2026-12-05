@@ -10,49 +10,48 @@
 
 | scope | 内容 | 依赖 |
 |---|---|---|
-| `notes` | role 2/3 节点（文件夹/文档）、`node_links`、`node_refs`、`pdf_annotations` | 节点 owner 必须是已导入/已存在用户 |
-| `attachments` | role 4 节点、`object_blobs`、附件字节 | 依附的笔记/文件夹必须存在 |
-| `teams` | role 1 工作区（前端“Teams”）、`permissions`、`node_invitations`；`node_views` 可重建 | 成员用户必须存在 |
-| `users` | 普通用户（role 1）及其 `user_settings`、密码 hash、TOTP secret/recovery codes、OIDC provider 绑定 | — |
-| `admins` | 管理员（role 2）用户；隐含 `users` | 覆盖目标实例唯一管理员 |
+| `notes` / `attachments` / `teams` | 发起重建的**源管理员自己的完整工作区**（三者按整包处理：文件夹、附件、共享相互依赖） | 无账号导入时映射到目标实例的凭证生成者（目标管理员） |
+| `users` | 普通用户（role 1）账号 | — |
+| `admins` | 管理员（role 2）账号；单管理员不变式要求源恰好 1 个 | 覆盖目标唯一管理员 |
+| `include_content` | 勾选 users/admins 时生效，默认开；逐个账号重建其完整工作区 = 全库重建 | 需要 users 或 admins |
 
 不重建：`logs`、`sessions`、`api_tokens`、`backup_targets`、`plugins`、`plugin_grants`、`plugin_kv`、`app_settings`、实例配置/环境变量、目标 S3 凭据。
 
 ## 凭证与协议
 
-1. 目标实例管理员 `POST /api/admin/rebuild/tokens` `{scopes:[...]}` → `{token, expires_at, scopes}`。DB 表 `rebuild_tokens(id, token_hash, scopes, expires_at, used_at, created_by)`；token `rbt_<32 bytes hex>` 只存 SHA-256；TTL 15 分钟；单次使用。
-2. 源实例管理员 `POST /api/admin/rebuild/push` `{target_url, token, scopes, confirm}`（confirm = 目标实例名/ID，防误填）→ 源端导出 bundle（流式 zip）→ `POST <target>/api/rebuild/import`，Header `Authorization: Bearer rbt_...`。
-3. 目标端校验 token hash / 过期 / 未用 / scopes，先返回 `preview`（条目计数）确认后才消费 token？或者 push 自带 `dry_run`。建议两步：`POST /api/rebuild/preview`（不消费）→ `POST /api/rebuild/import`（消费）。
-4. 仅允许 `https://`；RT 要求目标可从源实例出站访问（源推模式）。大流量直接流式传输，不落源实例磁盘。
+1. 目标实例管理员 `POST /api/admin/rebuild/tokens` `{scopes, ttl_seconds, confirm}`。`confirm` 必须等于目标实例标识（`INSTANCE_ID` 或 host/db），这是**目标侧的二次确认**。`ttl_seconds` 由用户选择，服务端限制 300..86400 秒（5 分钟–24 小时），UI 默认 15 分钟。token `rbt_<32 bytes hex>` 只存 SHA-256，单次使用。
+2. 源实例管理员 `POST /api/admin/rebuild/push` `{target_url, token, include_content}`；源端先 `POST <target>/api/rebuild/introspect` 读取 token 的 scopes/过期时间，再导出 bundle 并 `POST <target>/api/rebuild/import`。仅 https（localhost 例外）。
+3. token 在导入开始时原子消费；导入失败 token 作废，需重新生成。
+4. bundle 全程在内存中组装/解包；暂不支持断点续传。
 
 ## Bundle 格式
 
 ```
-manifest.json        {format:"pergame-rebuild", version:1, scopes, source:{id,version,url}, created_at}
-users.json           [{id, username, email, firstname, lastname, role, password_hash, totp_secret, ..., settings}]
-nodes.json           [{id, owner_id, role, parent_id, content, ...}]
-links.json / refs.json / permissions.json / invitations.json
-resources.json       [{id, owner_id, parent_id, name, storage_key?, size, sha256, ...}]
-files/<resource-id>  原始字节
+manifest.json {format:"pergame-rebuild/1", scopes, include_content, source_instance_id, actor_id, created_at}
+accounts.json [{id, username, email, role, password_hash, totp_secret, oidc, recovery_codes, ...}]
+workspaces/<user-id>.zip   每个被重建用户的 v1 restore zip
 ```
 
-导入顺序：`users`（upsert by id）→ `teams`（role1）→ `notes`（role2/3）→ `resources` 元数据 → 上传 `files/` 到目标 S3（目标端重新生成 storage key）→ 回填 `resources.storage_key` → links/refs/permissions/invitations/views → 重算计数。
+`workspaces/*.zip` 复用现有 restore 格式（`documents.json`、`permissions.json`、`invitations.json`、`user_settings.json`、`files_index.json`、`files/`）。目标端对每个用户执行现有 `restore_from_zip(force=true)`：删除该用户现有节点后重建，附件经 `blobs::acquire` 写入目标 S3（内容寻址 `blobs/{sha256}`），源 S3 不参与目标读取。
+
+账号导入顺序：单事务内删除被替换类别的目标账号 → 冲突 username/email 清理 → upsert 源账号（含密码 hash、TOTP secret、OIDC 绑定、恢复码）→ 逐个恢复工作区。
 
 ## 安全与破坏性
 
-- 生成凭证必须是管理员；`users/admins` scope 也只允许管理员生成。
-- token 单次、短 TTL、哈希存储、作用域服务端保存（不信任请求体）。
-- 目标端导入前要求输入实例名确认；建议强制目标实例先做外部 `pg_dump + S3` 备份（应用内不做全库回滚）。
-- `admins` scope：目标实例原管理员被覆盖后**永久无法登录**，须在 UI 红色警告 + 输入确认。
-- 复制密码 hash/TOTP secret 属于跨实例凭据转移：源实例被入侵时目标管理员凭据同样泄露；建议 UI 明示。
-- 导入失败回滚：DB 用单事务；S3 先写新前缀，事务提交后才切换引用，失败清理新前缀。旧数据事务回滚保留。
+- 仅管理员可生成 token / 发起 push；token 单次、短 TTL、SHA-256 存储、scopes 服务端固化。
+- `admins` scope 删除目标原管理员（级联其数据），源管理员覆盖；目标原管理员永久失效。UI 需输入实例标识确认，并建议外部 `pg_dump + S3` 备份。
+- 复制密码 hash/TOTP/OIDC 属于跨实例凭据转移；源实例被入侵时目标凭据同样泄露。
+- 导入不是跨用户原子操作：失败可能已替换部分账号/工作区；token 作废，需从备份恢复。DB 账号导入是单事务。
 
-## 待确认（阻塞实施）
+## 已实现（2026-12-06）
 
-1. **笔记勾选但用户未勾选时的 owner 映射**：
-   - A. 自动隐含 `users`（推荐，语义简单）；
-   - B. 按 username/email 映射到目标已有用户，未匹配归目标管理员；
-   - C. 跳过非目标用户拥有的笔记。
-2. **“团队”定义**是否 = role 1 工作区 + permissions + invitations（当前无 `teams` 表）。
-3. **用户凭据**是否照抄密码 hash + TOTP secret（保证“同样用户信息可登录”），还是仅复制用户资料、强制目标端重设密码。
-4. `admins` 勾选时是否同时覆盖目标唯一管理员（是则目标原管理员立即失效）。
+- 迁移 `0019_rebuild`；`src/rebuild/{mod,token,export,import}.rs`；`src/routes/rebuild.rs`。
+- API：`POST /api/admin/rebuild/tokens`、`POST /api/admin/rebuild/push`、`POST /api/rebuild/introspect`、`POST /api/rebuild/import`。
+- 管理页 `/dashboard/admin/rebuild`：目标侧范围/有效期/实例标识确认/一次性 token；源侧 URL/token/连带内容开关/执行。
+- 验证：cargo fmt/clippy/test、前端 eslint/typecheck（见提交）。
+
+## 已知限制
+
+- 内容范围按“管理员完整工作区”整包重建，单勾笔记也会带上该管理员的附件/团队；UI 已写明。
+- bundle 在内存中，超大实例受反向代理 body 上限与内存限制。
+- 不导入插件、实例设置、备份目标、API token、会话。
