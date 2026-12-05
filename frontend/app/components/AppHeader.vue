@@ -3,7 +3,7 @@
     <NuxtLinkLocale to="/" class="secondary">{{ t('public.nav.home') }}</NuxtLinkLocale>
     <div>
       <NuxtLinkLocale v-if="!route.path.includes('/login')" to="/login" class="primary">{{ t('public.nav.login') }}</NuxtLinkLocale>
-      <NuxtLinkLocale v-if="!route.path.includes('/signup')" to="/signup" class="secondary">{{ t('public.nav.signup') }}</NuxtLinkLocale>
+      <NuxtLinkLocale v-if="!route.path.includes('/signup') && !signupDisabled" to="/signup" class="secondary">{{ t('public.nav.signup') }}</NuxtLinkLocale>
     </div>
   </nav>
 </template>
@@ -11,6 +11,8 @@
 <script setup lang="ts">
 const { t } = useI18nT();
 const route = useRoute();
+const { state: instanceConfig } = useInstanceConfig();
+const signupDisabled = computed(() => instanceConfig.value.disableSignup);
 </script>
 
 <style scoped lang="scss">

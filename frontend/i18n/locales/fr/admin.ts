@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: 'Désactiver les nouvelles inscriptions',
+    disableSignupHint: "La page d'inscription et la création publique de comptes sont bloquées. Les admins peuvent toujours créer des utilisateurs.",
+    saved: "Paramètres de l'instance enregistrés",
+    title: "Paramètres de l'instance",
+  },
+
   users: {
     headers: {
       action: 'Action',

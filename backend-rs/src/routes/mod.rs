@@ -6,6 +6,7 @@ pub mod auth;
 pub mod backup;
 pub mod dql;
 pub mod health;
+pub mod instance;
 pub mod links;
 pub mod nodes;
 pub mod oidc;

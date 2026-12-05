@@ -120,6 +120,11 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(routes::health::health))
+        .route("/api/config", get(routes::instance::get_public_config))
+        .route(
+            "/api/admin/config",
+            get(routes::instance::get_admin_config).put(routes::instance::update_admin_config),
+        )
         .route(
             "/api/admin/backup/status",
             get(routes::admin_backup::lock_status),

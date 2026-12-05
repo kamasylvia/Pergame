@@ -26,7 +26,7 @@
         <NuxtLinkLocale to="/login"
           ><AppButton large type="primary">{{ t('public.login.oidc.tryAgain') }}</AppButton>
         </NuxtLinkLocale>
-        <NuxtLinkLocale to="/signup">
+        <NuxtLinkLocale v-if="!signupDisabled" to="/signup">
           <AppButton large type="secondary">{{ t('public.login.oidc.createAccount') }}</AppButton>
         </NuxtLinkLocale>
       </div>
@@ -42,6 +42,8 @@ definePageMeta({
 const router = useRouter();
 const { handleCallback } = useOIDC();
 const { t } = useI18nT();
+const { state: instanceConfig } = useInstanceConfig();
+const signupDisabled = computed(() => instanceConfig.value.disableSignup);
 
 const isProcessing = ref(true);
 const isSuccess = ref(false);

@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: '새 사용자 등록 비활성화',
+    disableSignupHint: '가입 페이지와 공개 계정 생성이 차단됩니다. 관리자는 계속 사용자를 만들 수 있습니다.',
+    saved: '인스턴스 설정이 저장되었습니다',
+    title: '인스턴스 설정',
+  },
+
   users: {
     headers: {
       action: '작업',

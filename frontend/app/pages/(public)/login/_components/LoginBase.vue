@@ -27,7 +27,7 @@
         </div>
         <p v-if="errors.password" class="invalid-feedback">{{ errors.password }}</p>
       </div>
-      <NuxtLinkLocale to="/signup" class="signup-link">{{ t('public.login.needAccount') }}</NuxtLinkLocale>
+      <NuxtLinkLocale v-if="!signupDisabled" to="/signup" class="signup-link">{{ t('public.login.needAccount') }}</NuxtLinkLocale>
       <button v-if="!hideLoginForm" class="btn" :disabled="loginDisabled">{{ t('public.login.form.submit') }}</button>
       <p v-if="loginDisabled" class="disabled">{{ t('public.login.disabled') }}</p>
       <OIDCProviders />
@@ -41,6 +41,8 @@
 
 <script setup lang="ts">
 const { t } = useI18nT();
+const { state: instanceConfig } = useInstanceConfig();
+const signupDisabled = computed(() => instanceConfig.value.disableSignup);
 
 const username = ref('');
 const password = ref('');

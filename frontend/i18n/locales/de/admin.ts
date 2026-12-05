@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: 'Neue Registrierungen deaktivieren',
+    disableSignupHint: 'Registrierungsseite und öffentliche Kontoerstellung sind blockiert. Admins können weiterhin Benutzer anlegen.',
+    saved: 'Instanz-Einstellungen gespeichert',
+    title: 'Instanz-Einstellungen',
+  },
+
   users: {
     headers: {
       action: 'Aktion',

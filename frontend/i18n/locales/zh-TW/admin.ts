@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: '關閉新使用者註冊',
+    disableSignupHint: '註冊頁與公開註冊介面將被停用，管理員仍可建立使用者。',
+    saved: '實例設定已儲存',
+    title: '實例設定',
+  },
+
   users: {
     headers: {
       action: '操作',

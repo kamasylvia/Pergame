@@ -61,6 +61,18 @@
             <AppButton type="secondary" @click="openCreateModal">Create Users</AppButton>
           </div>
         </article>
+
+        <article class="action-card">
+          <h2>{{ t('admin.instance.title') }}</h2>
+
+          <label class="instance-toggle">
+            <AppToggle v-model="disableSignup" />
+            <span>{{ t('admin.instance.disableSignup') }}</span>
+          </label>
+          <p class="instance-hint">{{ t('admin.instance.disableSignupHint') }}</p>
+
+          <AppButton type="primary" :disabled="savingConfig" @click="saveConfig">{{ t('common.actions.save') }}</AppButton>
+        </article>
       </section>
 
       <section class="top-grid">
@@ -122,6 +134,29 @@ const { t } = useI18nT();
 
 const store = useAdminStore();
 const modals = useModal();
+const notifications = useNotifications();
+
+const disableSignup = ref(false);
+const savingConfig = ref(false);
+
+onMounted(async () => {
+  const response = await makeRequest<{ disable_signup?: boolean }>('admin/config', 'GET').catch(() => null);
+  if (response?.status === 'success') disableSignup.value = Boolean(response.result?.disable_signup);
+});
+
+async function saveConfig() {
+  savingConfig.value = true;
+  try {
+    const response = await makeRequest('admin/config', 'PUT', { disable_signup: disableSignup.value });
+    if (response.status === 'success') {
+      notifications.add({ title: t('admin.instance.saved'), type: 'success' });
+    } else {
+      notifications.add({ title: t('common.status.error'), message: response.message, type: 'error' });
+    }
+  } finally {
+    savingConfig.value = false;
+  }
+}
 
 void store.fetchStats().catch(() => undefined);
 
@@ -164,6 +199,18 @@ const openCreateModal = () => {
 <style scoped lang="scss">
 a:hover {
   color: var(--primary);
+}
+
+.instance-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.instance-hint {
+  margin: 4px 0 12px;
+  font-size: 0.9em;
+  color: var(--text-secondary);
 }
 
 .admin-dashboard {

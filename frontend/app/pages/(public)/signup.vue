@@ -62,9 +62,14 @@
 definePageMeta({
   layout: 'public',
   middleware: [
-    function redirectSignupDisabled() {
+    async function redirectSignupDisabled() {
       const config = useRuntimeConfig();
       if (config.public.configDisableSignupPage) {
+        return navigateTo('/login');
+      }
+      const { state, load } = useInstanceConfig();
+      await load();
+      if (state.value.disableSignup) {
         return navigateTo('/login');
       }
     },

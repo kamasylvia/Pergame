@@ -38,12 +38,15 @@ pub struct CreateUserBody {
 /// mail-setup flow which fails without a mail client).
 pub async fn create_user(
     State(state): State<AppState>,
+    auth: Option<AuthUser>,
     Json(body): Json<CreateUserBody>,
 ) -> Result<ApiOk<crate::models::User>, ApiError> {
-    if matches!(
-        std::env::var("CONFIG_DISABLE_SIGNUP").as_deref(),
-        Ok("true")
-    ) {
+    // App admins keep creating users (the dashboard's Create/Import flow uses
+    // this same endpoint) even while public registration is disabled.
+    let admin = auth
+        .as_ref()
+        .is_some_and(|user| crate::auth::guard::is_app_admin(user.role));
+    if !admin && crate::routes::instance::signup_disabled(&state.db).await? {
         return Err(ApiError::Forbidden("user signup is disabled".into()));
     }
 

@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: 'Disattiva nuove registrazioni',
+    disableSignupHint: 'La pagina di registrazione e la creazione pubblica di account sono bloccate. Gli admin possono comunque creare utenti.',
+    saved: 'Impostazioni istanza salvate',
+    title: 'Impostazioni istanza',
+  },
+
   users: {
     headers: {
       action: 'Azione',

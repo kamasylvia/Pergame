@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: 'Disable new registrations',
+    disableSignupHint: 'The signup page and public account creation are blocked. Admins can still create users.',
+    saved: 'Instance settings saved',
+    title: 'Instance settings',
+  },
+
   users: {
     headers: {
       action: 'Action',

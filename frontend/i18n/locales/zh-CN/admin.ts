@@ -23,6 +23,13 @@ export default {
     },
   },
 
+  instance: {
+    disableSignup: '关闭新用户注册',
+    disableSignupHint: '注册页与公开注册接口将被禁用，管理员仍可创建用户。',
+    saved: '实例设置已保存',
+    title: '实例设置',
+  },
+
   users: {
     headers: {
       action: '操作',
