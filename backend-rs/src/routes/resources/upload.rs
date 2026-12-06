@@ -279,7 +279,7 @@ pub async fn upload_file(
     let mut metadata_json =
         build_metadata(&mime, &file.filename, &transformed_path, metadata.as_ref());
     let mut remote_url: Option<String> = None;
-    if let Some(bed) = crate::imgbed::Imgbed::from_config()
+    if let Some(bed) = crate::imgbed::Imgbed::for_user(&state.db, actor.user_id).await
         && is_media_mime(&mime)
         && imgbed_private_ok(&state, actor.user_id, safe_parent).await
     {
@@ -505,7 +505,7 @@ pub async fn update_file(
         let file_len = file.bytes.len();
         let mut metadata = db_node.metadata.clone().unwrap_or(json!({}));
         let mut remote_url: Option<String> = None;
-        if let Some(bed) = crate::imgbed::Imgbed::from_config()
+        if let Some(bed) = crate::imgbed::Imgbed::for_user(&state.db, actor.user_id).await
             && is_media_mime(&mime)
             && imgbed_private_ok(&state, actor.user_id, db_node.parent_id).await
         {

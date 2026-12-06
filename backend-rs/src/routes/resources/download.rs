@@ -362,11 +362,14 @@ async fn serve_disk_file(
 /// Proxy an image-host object. Authorization already happened in
 /// `download_file`; the host URL stays private to the backend.
 async fn serve_remote(
+    state: &AppState,
+    owner_id: Uuid,
     obj: &ObjectRef,
     headers: &HeaderMap,
     download: bool,
 ) -> Result<Response, ApiError> {
-    let bed = crate::imgbed::Imgbed::from_config()
+    let bed = crate::imgbed::Imgbed::for_user(&state.db, owner_id)
+        .await
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;
     let url = obj
         .remote
@@ -553,7 +556,7 @@ pub async fn download_file(
     }
     let obj = object_ref(&node).ok_or(ApiError::NotFound("object not found".into()))?;
     if obj.remote.is_some() {
-        return serve_remote(&obj, &headers, q.download).await;
+        return serve_remote(&state, node.user_id, &obj, &headers, q.download).await;
     }
     serve_object(&state, node.user_id, &obj, &headers, q.download).await
 }

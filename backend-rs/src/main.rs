@@ -194,6 +194,16 @@ async fn main() {
         )
         .route("/api/user/settings", get(routes::settings::get_settings))
         .route("/api/user/settings", put(routes::settings::save_settings))
+        .route(
+            "/api/user/imgbed",
+            get(routes::user_imgbed::get_user_imgbed)
+                .put(routes::user_imgbed::save_user_imgbed)
+                .delete(routes::user_imgbed::delete_user_imgbed),
+        )
+        .route(
+            "/api/user/imgbed/test",
+            post(routes::user_imgbed::test_user_imgbed),
+        )
         .route("/api/stats/overview", get(routes::settings::overview_stats))
         .route("/api/stats/users", get(routes::settings::user_stats))
         .route("/api/stats/nodes", get(routes::settings::node_stats))

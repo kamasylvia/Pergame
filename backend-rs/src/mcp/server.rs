@@ -959,7 +959,7 @@ impl PergameMcp {
             None,
         );
         let mut remote_url: Option<String> = None;
-        if let Some(bed) = crate::imgbed::Imgbed::from_config()
+        if let Some(bed) = crate::imgbed::Imgbed::for_user(&self.state.db, actor.user_id).await
             && crate::routes::resources::upload::is_media_mime(&mime)
             && crate::routes::resources::upload::imgbed_private_ok(
                 &self.state,

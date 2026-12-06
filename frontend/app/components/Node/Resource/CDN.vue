@@ -43,9 +43,56 @@
         </div>
       </div>
     </div>
+    <!-- Per-user image host. Instance [Imgbed]/IMGBED_* is the fallback;
+         a saved row here overrides it for this account. -->
+    <div class="orphan-panel imgbed-config">
+      <div class="orphan-head">
+        <div class="orphan-info">
+          <span class="orphan-label">{{ t('cdn.imgbed.personalTitle') }}</span>
+          <span class="orphan-desc">{{ imgbed.effective ? t('cdn.imgbed.effectivePersonal') : imgbed.instanceFallback ? t('cdn.imgbed.effectiveInstance') : t('cdn.imgbed.effectiveNone') }}</span>
+        </div>
+        <div class="orphan-actions">
+          <label class="imgbed-check">
+            <input v-model="imgbed.enabled" type="checkbox" />
+            {{ t('cdn.imgbed.enabled') }}
+          </label>
+          <AppButton type="primary" small :disabled="imgbed.busy || !imgbed.provider" @click="saveImgbed">
+            {{ imgbed.busy ? t('cdn.imgbed.running') : t('cdn.imgbed.save') }}
+          </AppButton>
+          <AppButton type="secondary" small :disabled="imgbed.busy || !imgbed.provider" @click="testImgbed">
+            {{ t('cdn.imgbed.test') }}
+          </AppButton>
+          <AppButton type="secondary" small :disabled="imgbed.busy" @click="resetImgbed">
+            {{ t('cdn.imgbed.reset') }}
+          </AppButton>
+        </div>
+      </div>
+      <div class="imgbed-form">
+        <label class="field">
+          <span>{{ t('cdn.imgbed.provider') }}</span>
+          <select v-model="imgbed.provider" @change="setProvider(imgbed.provider)">
+            <option value="">{{ t('cdn.imgbed.chooseProvider') }}</option>
+            <option v-for="provider in imgbed.providers" :key="provider.id" :value="provider.id">{{ provider.name }}</option>
+          </select>
+        </label>
+        <label v-for="field in imgbed.fields" :key="field.key" class="field">
+          <span>{{ field.label }}<em v-if="field.required"> *</em></span>
+          <select v-if="field.kind === 'select'" v-model="imgbed.config[field.key]">
+            <option v-for="choice in field.choices" :key="choice" :value="choice">{{ choice }}</option>
+          </select>
+          <input
+            v-else
+            v-model="imgbed.config[field.key]"
+            :type="field.kind === 'password' ? 'password' : 'text'"
+            :placeholder="field.kind === 'password' && imgbed.configuredSecrets.includes(field.key) ? t('cdn.imgbed.secretKept') : field.default"
+          />
+        </label>
+      </div>
+      <p v-if="imgbed.result" class="imgbed-result">{{ imgbed.result }}</p>
+    </div>
     <!-- Optional image-host adapter: new media can go there, and existing
          local/external media can be copied over on demand. -->
-    <div v-if="imgbed.enabled" class="orphan-panel">
+    <div v-if="imgbed.effective" class="orphan-panel">
       <div class="orphan-head">
         <div class="orphan-info">
           <span class="orphan-label">{{ t('cdn.imgbed.title') }}</span>
@@ -278,8 +325,30 @@ const clearAttachCache = () => {
   sw.postMessage({ type: 'ATTACHMENT_CACHE_CLEAR' }, [channel.port2]);
 };
 
+interface ImgbedField {
+  key: string
+  label: string
+  kind: 'text' | 'password' | 'select'
+  required: boolean
+  default: string
+  choices?: string[]
+}
+
+interface ImgbedProvider {
+  id: string
+  name: string
+  fields: ImgbedField[]
+}
+
 const imgbed = reactive({
-  enabled: false,
+  providers: [] as ImgbedProvider[],
+  provider: '',
+  enabled: true,
+  config: {} as Record<string, string>,
+  configuredSecrets: [] as string[],
+  fields: [] as ImgbedField[],
+  effective: false,
+  instanceFallback: false,
   privateNotes: false,
   image: true,
   video: false,
@@ -287,11 +356,90 @@ const imgbed = reactive({
   result: '',
 });
 
+const setProvider = (id: string) => {
+  const provider = imgbed.providers.find(p => p.id === id);
+  const config: Record<string, string> = {};
+  for (const field of provider?.fields ?? []) config[field.key] = field.default ?? '';
+  imgbed.fields = provider?.fields ?? [];
+  imgbed.config = config;
+  imgbed.configuredSecrets = [];
+  imgbed.result = '';
+};
+
 const fetchImgbed = async () => {
-  const response = await makeRequest<{ enabled: boolean, private_notes: boolean }>('resources/imgbed', 'GET');
+  const response = await makeRequest<{
+    provider: string
+    enabled: boolean
+    config: Record<string, string>
+    configured_secrets: string[]
+    private_notes: boolean
+    effective: boolean
+    instance_fallback: boolean
+    providers: ImgbedProvider[]
+  }>('user/imgbed', 'GET');
   if (response.status === 'success' && response.result) {
-    imgbed.enabled = response.result.enabled;
-    imgbed.privateNotes = response.result.private_notes;
+    const result = response.result;
+    imgbed.providers = result.providers;
+    imgbed.provider = result.provider;
+    imgbed.enabled = result.enabled;
+    imgbed.config = result.config ?? {};
+    imgbed.configuredSecrets = result.configured_secrets ?? [];
+    imgbed.privateNotes = result.private_notes;
+    imgbed.effective = result.effective;
+    imgbed.instanceFallback = result.instance_fallback;
+    imgbed.fields = imgbed.providers.find(p => p.id === result.provider)?.fields ?? [];
+  }
+};
+
+const saveImgbed = async () => {
+  imgbed.busy = true;
+  imgbed.result = '';
+  try {
+    const response = await makeRequest('user/imgbed', 'PUT', {
+      provider: imgbed.provider,
+      enabled: imgbed.enabled,
+      config: imgbed.config,
+    });
+    if (response.status === 'success') {
+      imgbed.result = t('cdn.imgbed.saved');
+      await fetchImgbed();
+    } else {
+      notifications.add({ type: 'error', title: t('cdn.imgbed.failed'), message: response.message });
+    }
+  } finally {
+    imgbed.busy = false;
+  }
+};
+
+const testImgbed = async () => {
+  imgbed.busy = true;
+  imgbed.result = '';
+  try {
+    const response = await makeRequest<{ url: string }>('user/imgbed/test', 'POST', {
+      provider: imgbed.provider,
+      config: imgbed.config,
+    });
+    imgbed.result = response.status === 'success' && response.result
+      ? t('cdn.imgbed.tested', { url: response.result.url })
+      : (response.message ?? t('cdn.imgbed.failed'));
+  } finally {
+    imgbed.busy = false;
+  }
+};
+
+const resetImgbed = async () => {
+  imgbed.busy = true;
+  imgbed.result = '';
+  try {
+    const response = await makeRequest('user/imgbed', 'DELETE');
+    if (response.status === 'success') {
+      await fetchImgbed();
+      imgbed.result = t('cdn.imgbed.resetDone');
+    } else {
+      notifications.add({ type: 'error', title: t('cdn.imgbed.failed'), message: response.message });
+    }
+  } finally {
+    imgbed.busy = false;
   }
 };
 
@@ -830,5 +978,29 @@ onUnmounted(() => {
       color: var(--text-secondary);
     }
   }
+}
+
+.imgbed-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+  padding: 0 1rem 1rem;
+}
+
+.imgbed-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.imgbed-form input,
+.imgbed-form select {
+  width: 100%;
+}
+
+.imgbed-result {
+  padding: 0 1rem 1rem;
+  color: var(--text-secondary);
+  word-break: break-all;
 }
 </style>

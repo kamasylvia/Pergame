@@ -9,6 +9,9 @@ ammonia = "4.2.4"
 aws-sdk-s3 = "1.157.0"
 axum = { version = "0.8.9", features = ["multipart"] }
 base64 = "0.23.1"
+hmac = "0.12"
+md-5 = "0.10"
+percent-encoding = "2"
 bytes = "1"
 bcrypt = "0.19.3"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
@@ -41,6 +44,7 @@ url = "2.5.8"
 aws-smithy-http-client = { version = "1.5", features = ["rustls-ring"] }
 aws-smithy-runtime-api = { version = "1.9", default-features = false, features = ["client"] }
 zip = { version = "9.4.2", default-features = false, features = ["deflate"] }
+sha1 = "0.10"
 sha2 = "0.10"
 aes-gcm = "0.10"
 scrypt = { version = "0.11", default-features = false, features = ["std", "simple"] }
