@@ -182,11 +182,17 @@ fn validate_target(url: &reqwest::Url) -> Result<(), ApiError> {
         "https" => Ok(()),
         "http" => {
             let host = url.host_str().unwrap_or_default();
-            if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+            // Plain HTTP is a deployment choice already signalled by
+            // ALLOW_UNSECURE (cookies); honour it for test/Tailscale setups.
+            if !crate::auth::cookies::secure_cookies()
+                || host == "localhost"
+                || host == "127.0.0.1"
+                || host == "::1"
+            {
                 Ok(())
             } else {
                 Err(ApiError::BadRequest(
-                    "target_url must use https (http is allowed only for localhost)".into(),
+                    "target_url must use https unless ALLOW_UNSECURE=true".into(),
                 ))
             }
         }
