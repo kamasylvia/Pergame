@@ -358,7 +358,8 @@ code {
   margin: 10px 0;
   padding: 0.75rem;
   border-radius: var(--radius-sm);
-  color: white;
+  color: var(--code-fg, var(--text-body));
+  background: var(--code-bg, var(--surface-raised));
   overflow-x: auto;
 }
 
@@ -373,7 +374,8 @@ code {
     margin: 10px 0;
     padding: 0.75rem;
     border-radius: var(--radius-sm);
-    color: white;
+    color: var(--code-fg, var(--text-body));
+    background: var(--code-bg, var(--surface-raised));
     overflow-x: auto;
   }
 
@@ -389,13 +391,23 @@ code {
   font-size: 0.9rem;
 }
 
+.markdown-container-content {
+  color: var(--text-body);
+
+  code {
+    color: var(--text-body);
+    background: var(--surface-transparent);
+  }
+}
+
 .custom-block pre {
   margin-top: 0.5rem;
   padding: 0.5rem;
   border-radius: var(--radius-sm);
   font-family: $font-mono;
   font-size: 0.85rem;
-  background: rgb(255 255 255 / 30%);
+  color: var(--text-body);
+  background: var(--surface-transparent);
 }
 
 .block-grid {
