@@ -38,12 +38,17 @@
         </select>
       </label>
 
-      <label class="field">
+      <label v-if="factor === 'totp'" class="field">
+        {{ t('admin.rebuild.totpCode') }}
+        <input v-model="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code">
+      </label>
+      <label v-else-if="factor === 'password'" class="field">
         {{ t('admin.rebuild.confirm') }}
         <input v-model="password" type="password" autocomplete="current-password">
       </label>
+      <p v-else class="warning">{{ t('admin.rebuild.noFactor') }}</p>
 
-      <AppButton type="primary" :disabled="generating || !instanceId" @click="generate">
+      <AppButton type="primary" :disabled="generating || !instanceId || !canConfirm" @click="generate">
         {{ generating ? t('common.status.loading') : t('admin.rebuild.generate') }}
       </AppButton>
 
@@ -86,7 +91,15 @@ const notifications = useNotifications();
 const instanceId = ref('');
 const generating = ref(false);
 const token = ref('');
+const factor = ref<'totp' | 'password' | 'none'>('none');
+const totpCode = ref('');
 const password = ref('');
+
+const canConfirm = computed(() => {
+  if (factor.value === 'totp') return totpCode.value.trim().length > 0;
+  if (factor.value === 'password') return password.value.length > 0;
+  return false;
+});
 const ttlSeconds = ref(900);
 const scopes = reactive({ notes: false, attachments: false, teams: false, users: false, admins: false });
 
@@ -97,8 +110,19 @@ const pushing = ref(false);
 const result = ref('');
 
 onMounted(async () => {
-  const response = await makeRequest<{ instance_id?: string }>('admin/config', 'GET').catch(() => null);
-  if (response?.status === 'success') instanceId.value = response.result?.instance_id ?? '';
+  const response = await makeRequest<{
+    instance_id?: string;
+    mfa_enabled?: boolean;
+    has_password?: boolean;
+  }>('admin/config', 'GET').catch(() => null);
+  if (response?.status === 'success') {
+    instanceId.value = response.result?.instance_id ?? '';
+    factor.value = response.result?.mfa_enabled
+      ? 'totp'
+      : response.result?.has_password
+        ? 'password'
+        : 'none';
+  }
 });
 
 async function generate() {
@@ -107,7 +131,8 @@ async function generate() {
     const response = await makeRequest<{ token: string }>('admin/rebuild/tokens', 'POST', {
       scopes,
       ttl_seconds: ttlSeconds.value,
-      password: password.value,
+      totp_code: factor.value === 'totp' ? totpCode.value.trim() : '',
+      password: factor.value === 'password' ? password.value : '',
     });
     if (response.status === 'success') {
       token.value = response.result?.token ?? '';
@@ -145,6 +170,11 @@ async function push() {
   flex-direction: column;
   gap: 1rem;
   max-width: 48rem;
+}
+
+.warning {
+  color: var(--text-error, #a11);
+  font-size: 0.9em;
 }
 
 .danger {

@@ -39,6 +39,7 @@ export default {
     generated: 'Token generated',
     includeContent: 'For users/admins, also rebuild each account\'s notes, attachments and teams (full instance rebuild)',
     instanceId: 'Instance identity:',
+    noFactor: 'Activez la MFA ou définissez un mot de passe local avant de générer un jeton de reconstruction.',
     open: 'Rebuild from another instance',
     push: 'Start rebuild',
     pushed: 'Rebuild finished',
@@ -56,6 +57,7 @@ export default {
     title: 'Rebuild from another instance',
     token: 'Rebuild token',
     tokenHint: 'Copy this token now; it is not shown again.',
+    totpCode: 'Code authentificateur (ou code de récupération)',
     ttl: 'Token lifetime',
   },
   users: {

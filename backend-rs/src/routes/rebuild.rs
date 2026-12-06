@@ -41,29 +41,77 @@ pub struct CreateTokenBody {
     pub scopes: Scopes,
     /// Caller-selected lifetime; clamped to 5 min .. 24 h.
     pub ttl_seconds: i64,
-    /// Second confirmation: the acting admin's current account password.
+    /// MFA path: 6-digit TOTP or 8-digit recovery code.
+    #[serde(default)]
+    pub totp_code: String,
+    /// Fallback path for admins without MFA.
+    #[serde(default)]
     pub password: String,
 }
 
-async fn verify_admin_password(
+#[derive(Debug, PartialEq, Eq)]
+enum Confirmation {
+    Totp,
+    Password,
+    Unavailable,
+}
+
+fn confirmation_for(mfa_enabled: bool, has_password: bool) -> Confirmation {
+    if mfa_enabled {
+        Confirmation::Totp
+    } else if has_password {
+        Confirmation::Password
+    } else {
+        Confirmation::Unavailable
+    }
+}
+
+async fn verify_admin_confirmation(
     state: &AppState,
     user_id: uuid::Uuid,
+    totp_code: &str,
     password: &str,
 ) -> Result<(), ApiError> {
-    if password.is_empty() {
-        return Err(ApiError::BadRequest("admin password is required".into()));
-    }
-    let row: Option<(Option<String>,)> = sqlx::query_as("SELECT password FROM users WHERE id = $1")
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await?;
-    let hash = row
-        .and_then(|r| r.0)
-        .ok_or_else(|| ApiError::Forbidden("this admin has no password; set one first".into()))?;
-    if bcrypt::verify(password, &hash).unwrap_or(false) {
-        Ok(())
-    } else {
-        Err(ApiError::Unauthorized("admin password is incorrect".into()))
+    let mut db = state.toasty.clone();
+    let user = crate::models::User::filter_by_id(user_id)
+        .first()
+        .exec(&mut db)
+        .await
+        .ok()
+        .flatten()
+        .ok_or(ApiError::Unauthorized("admin account not found".into()))?;
+    match confirmation_for(
+        user.totp_enabled || user.totp_forced,
+        user.password.is_some(),
+    ) {
+        Confirmation::Totp => {
+            if totp_code.trim().is_empty() {
+                return Err(ApiError::BadRequest(
+                    "authenticator code is required".into(),
+                ));
+            }
+            if crate::auth::totp::validate_code(&mut db, &user, totp_code.trim()).await {
+                Ok(())
+            } else {
+                Err(ApiError::Unauthorized(
+                    "invalid authenticator or recovery code".into(),
+                ))
+            }
+        }
+        Confirmation::Password => {
+            if password.is_empty() {
+                return Err(ApiError::BadRequest("admin password is required".into()));
+            }
+            let hash = user.password.as_deref().unwrap_or_default();
+            if bcrypt::verify(password, hash).unwrap_or(false) {
+                Ok(())
+            } else {
+                Err(ApiError::Unauthorized("admin password is incorrect".into()))
+            }
+        }
+        Confirmation::Unavailable => Err(ApiError::Forbidden(
+            "enable MFA or set a local password before generating a rebuild token".into(),
+        )),
     }
 }
 
@@ -74,14 +122,16 @@ pub async fn create_token(
 ) -> Result<ApiOk<Value>, ApiError> {
     require_admin(&auth)?;
     body.scopes.validate()?;
-    verify_admin_password(&state, auth.user_id(), &body.password).await?;
-    let instance = crate::target::owner::instance_id();
     let ttl = body.ttl_seconds;
     if !(MIN_TTL_SECONDS..=MAX_TTL_SECONDS).contains(&ttl) {
         return Err(ApiError::BadRequest(format!(
             "ttl_seconds must be between {MIN_TTL_SECONDS} and {MAX_TTL_SECONDS}"
         )));
     }
+    // Confirm last: a recovery code is single-use, so invalid input must not
+    // consume it.
+    verify_admin_confirmation(&state, auth.user_id(), &body.totp_code, &body.password).await?;
+    let instance = crate::target::owner::instance_id();
     let (token, expires_at) =
         token::create(&state.db, auth.user_id(), &body.scopes, ttl, &instance).await?;
     Ok(ApiOk::ok(json!({
@@ -230,4 +280,17 @@ pub async fn push(
         "target": push_json.get("result").cloned().unwrap_or(Value::Null),
         "export": export_report,
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Confirmation, confirmation_for};
+
+    #[test]
+    fn mfa_wins_over_password_fallback() {
+        assert_eq!(confirmation_for(true, true), Confirmation::Totp);
+        assert_eq!(confirmation_for(true, false), Confirmation::Totp);
+        assert_eq!(confirmation_for(false, true), Confirmation::Password);
+        assert_eq!(confirmation_for(false, false), Confirmation::Unavailable);
+    }
 }

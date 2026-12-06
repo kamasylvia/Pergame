@@ -34,9 +34,20 @@ pub async fn get_admin_config(
     auth: AuthUser,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
     require_admin(&auth)?;
+    let factors: Option<(bool, bool, bool)> = sqlx::query_as(
+        "SELECT totp_enabled, totp_forced, password IS NOT NULL FROM users WHERE id = $1",
+    )
+    .bind(auth.user_id())
+    .fetch_optional(&state.db)
+    .await?;
+    let (mfa_enabled, has_password) = factors
+        .map(|(enabled, forced, has_password)| (enabled || forced, has_password))
+        .unwrap_or((false, false));
     Ok(ApiOk::ok(json!({
         "disable_signup": signup_disabled(&state.db).await?,
         "instance_id": crate::target::owner::instance_id(),
+        "mfa_enabled": mfa_enabled,
+        "has_password": has_password,
     })))
 }
 

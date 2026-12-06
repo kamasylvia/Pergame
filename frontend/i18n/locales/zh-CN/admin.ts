@@ -39,6 +39,7 @@ export default {
     generated: '凭证已生成',
     includeContent: '勾选用户/管理员时，连带重建每个账号的笔记、附件和团队（等于全库重建）',
     instanceId: '实例标识：',
+    noFactor: '请先开启 MFA 或设置本地密码，再生成重建凭证。',
     open: '从另一个实例重建',
     push: '开始重建',
     pushed: '重建完成',
@@ -56,6 +57,7 @@ export default {
     title: '从另一个实例重建',
     token: '重建凭证',
     tokenHint: '现在复制凭证；之后不再显示。',
+    totpCode: '验证器验证码（或恢复码）',
     ttl: '凭证有效期',
   },
   users: {
