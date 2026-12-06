@@ -40,7 +40,7 @@
 
       <label class="field">
         {{ t('admin.rebuild.confirm') }}
-        <input v-model="confirm" type="text" :placeholder="instanceId" autocomplete="off">
+        <input v-model="password" type="password" autocomplete="current-password">
       </label>
 
       <AppButton type="primary" :disabled="generating || !instanceId" @click="generate">
@@ -86,7 +86,7 @@ const notifications = useNotifications();
 const instanceId = ref('');
 const generating = ref(false);
 const token = ref('');
-const confirm = ref('');
+const password = ref('');
 const ttlSeconds = ref(900);
 const scopes = reactive({ notes: false, attachments: false, teams: false, users: false, admins: false });
 
@@ -107,7 +107,7 @@ async function generate() {
     const response = await makeRequest<{ token: string }>('admin/rebuild/tokens', 'POST', {
       scopes,
       ttl_seconds: ttlSeconds.value,
-      confirm: confirm.value,
+      password: password.value,
     });
     if (response.status === 'success') {
       token.value = response.result?.token ?? '';

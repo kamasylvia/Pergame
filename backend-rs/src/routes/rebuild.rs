@@ -41,8 +41,30 @@ pub struct CreateTokenBody {
     pub scopes: Scopes,
     /// Caller-selected lifetime; clamped to 5 min .. 24 h.
     pub ttl_seconds: i64,
-    /// Typed target instance identity: the target admin's second confirmation.
-    pub confirm: String,
+    /// Second confirmation: the acting admin's current account password.
+    pub password: String,
+}
+
+async fn verify_admin_password(
+    state: &AppState,
+    user_id: uuid::Uuid,
+    password: &str,
+) -> Result<(), ApiError> {
+    if password.is_empty() {
+        return Err(ApiError::BadRequest("admin password is required".into()));
+    }
+    let row: Option<(Option<String>,)> = sqlx::query_as("SELECT password FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await?;
+    let hash = row
+        .and_then(|r| r.0)
+        .ok_or_else(|| ApiError::Forbidden("this admin has no password; set one first".into()))?;
+    if bcrypt::verify(password, &hash).unwrap_or(false) {
+        Ok(())
+    } else {
+        Err(ApiError::Unauthorized("admin password is incorrect".into()))
+    }
 }
 
 pub async fn create_token(
@@ -52,19 +74,16 @@ pub async fn create_token(
 ) -> Result<ApiOk<Value>, ApiError> {
     require_admin(&auth)?;
     body.scopes.validate()?;
+    verify_admin_password(&state, auth.user_id(), &body.password).await?;
     let instance = crate::target::owner::instance_id();
-    if body.confirm.trim() != instance {
-        return Err(ApiError::BadRequest(
-            "confirmation does not match this instance identity".into(),
-        ));
-    }
     let ttl = body.ttl_seconds;
     if !(MIN_TTL_SECONDS..=MAX_TTL_SECONDS).contains(&ttl) {
         return Err(ApiError::BadRequest(format!(
             "ttl_seconds must be between {MIN_TTL_SECONDS} and {MAX_TTL_SECONDS}"
         )));
     }
-    let (token, expires_at) = token::create(&state.db, auth.user_id(), &body.scopes, ttl).await?;
+    let (token, expires_at) =
+        token::create(&state.db, auth.user_id(), &body.scopes, ttl, &instance).await?;
     Ok(ApiOk::ok(json!({
         "token": token,
         "expires_at": expires_at,
@@ -80,7 +99,7 @@ pub async fn introspect(
     let token = bearer(&headers)?;
     let row = token::peek(&state.db, &token).await?;
     Ok(ApiOk::ok(json!({
-        "instance_id": crate::target::owner::instance_id(),
+        "instance_id": row.instance_id,
         "expires_at": row.expires_at,
         "scopes": row.scopes,
     })))

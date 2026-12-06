@@ -16,6 +16,7 @@ pub struct TokenRow {
     pub scopes: Scopes,
     pub expires_at: i64,
     pub created_by: Uuid,
+    pub instance_id: String,
 }
 
 fn hash(token: &str) -> String {
@@ -31,6 +32,7 @@ pub async fn create(
     created_by: Uuid,
     scopes: &Scopes,
     ttl_seconds: i64,
+    instance_id: &str,
 ) -> Result<(String, i64), ApiError> {
     let ttl = ttl_seconds.clamp(MIN_TTL_SECONDS, MAX_TTL_SECONDS);
     let now = crate::auth::service::now_ms();
@@ -39,8 +41,8 @@ pub async fn create(
     rand::rng().fill(&mut bytes);
     let token = format!("rbt_{}", hex::encode(bytes));
     sqlx::query(
-        "INSERT INTO rebuild_tokens (id, token_hash, scopes, expires_at, created_by, created_timestamp) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO rebuild_tokens (id, token_hash, scopes, expires_at, created_by, created_timestamp, instance_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(crate::types::new_id())
     .bind(hash(&token))
@@ -48,13 +50,14 @@ pub async fn create(
     .bind(expires_at)
     .bind(created_by)
     .bind(now)
+    .bind(instance_id)
     .execute(pool)
     .await?;
     Ok((token, expires_at))
 }
 
-fn row_from(value: Option<(Uuid, Value, i64, Uuid)>) -> Result<Option<TokenRow>, ApiError> {
-    let Some((id, scopes, expires_at, created_by)) = value else {
+fn row_from(value: Option<(Uuid, Value, i64, Uuid, String)>) -> Result<Option<TokenRow>, ApiError> {
+    let Some((id, scopes, expires_at, created_by, instance_id)) = value else {
         return Ok(None);
     };
     let scopes: Scopes = serde_json::from_value(scopes).map_err(|e| {
@@ -67,14 +70,15 @@ fn row_from(value: Option<(Uuid, Value, i64, Uuid)>) -> Result<Option<TokenRow>,
         scopes,
         expires_at,
         created_by,
+        instance_id,
     }))
 }
 
 /// Looks a token up without consuming it (introspection / preflight).
 pub async fn peek(pool: &PgPool, token: &str) -> Result<TokenRow, ApiError> {
     let now = crate::auth::service::now_ms();
-    let row = sqlx::query_as::<_, (Uuid, Value, i64, Uuid)>(
-        "SELECT id, scopes, expires_at, created_by FROM rebuild_tokens \
+    let row = sqlx::query_as::<_, (Uuid, Value, i64, Uuid, String)>(
+        "SELECT id, scopes, expires_at, created_by, instance_id FROM rebuild_tokens \
          WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2",
     )
     .bind(hash(token))
@@ -88,10 +92,10 @@ pub async fn peek(pool: &PgPool, token: &str) -> Result<TokenRow, ApiError> {
 /// operator must generate a new one, which avoids replay ambiguity.
 pub async fn consume(pool: &PgPool, token: &str) -> Result<TokenRow, ApiError> {
     let now = crate::auth::service::now_ms();
-    let row = sqlx::query_as::<_, (Uuid, Value, i64, Uuid)>(
+    let row = sqlx::query_as::<_, (Uuid, Value, i64, Uuid, String)>(
         "UPDATE rebuild_tokens SET used_at = $2 \
          WHERE token_hash = $1 AND used_at IS NULL AND expires_at > $2 \
-         RETURNING id, scopes, expires_at, created_by",
+         RETURNING id, scopes, expires_at, created_by, instance_id",
     )
     .bind(hash(token))
     .bind(now)

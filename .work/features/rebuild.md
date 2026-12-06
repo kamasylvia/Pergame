@@ -19,7 +19,7 @@
 
 ## 凭证与协议
 
-1. 目标实例管理员 `POST /api/admin/rebuild/tokens` `{scopes, ttl_seconds, confirm}`。`confirm` 必须等于目标实例标识（`INSTANCE_ID` 或 host/db），这是**目标侧的二次确认**。`ttl_seconds` 由用户选择，服务端限制 300..86400 秒（5 分钟–24 小时），UI 默认 15 分钟。token `rbt_<32 bytes hex>` 只存 SHA-256，单次使用。
+1. 目标实例管理员 `POST /api/admin/rebuild/tokens` `{scopes, ttl_seconds, password}`。`password` 是当前目标管理员的登录密码（bcrypt 校验），作为**目标侧二次确认**；目标实例标识由服务端自动提取并写入 `rebuild_tokens.instance_id`。`ttl_seconds` 由用户选择，服务端限制 300..86400 秒（5 分钟–24 小时），UI 默认 15 分钟。token `rbt_<32 bytes hex>` 只存 SHA-256，单次使用；token 行同时记录签发目标实例标识。
 2. 源实例管理员 `POST /api/admin/rebuild/push` `{target_url, token, include_content}`；源端先 `POST <target>/api/rebuild/introspect` 读取 token 的 scopes/过期时间，再导出 bundle 并 `POST <target>/api/rebuild/import`。仅 https（localhost 例外）。
 3. token 在导入开始时原子消费；导入失败 token 作废，需重新生成。
 4. bundle 全程在内存中组装/解包；暂不支持断点续传。
@@ -45,7 +45,7 @@ workspaces/<user-id>.zip   每个被重建用户的 v1 restore zip
 
 ## 已实现（2026-12-06）
 
-- 迁移 `0019_rebuild`；`src/rebuild/{mod,token,export,import}.rs`；`src/routes/rebuild.rs`。
+- 迁移 `0019_rebuild` + `0020_rebuild_token_instance`；`src/rebuild/{mod,token,export,import}.rs`；`src/routes/rebuild.rs`。
 - API：`POST /api/admin/rebuild/tokens`、`POST /api/admin/rebuild/push`、`POST /api/rebuild/introspect`、`POST /api/rebuild/import`。
 - 管理页 `/dashboard/admin/rebuild`：目标侧范围/有效期/实例标识确认/一次性 token；源侧 URL/token/连带内容开关/执行。
 - 验证：cargo fmt/clippy/test、前端 eslint/typecheck（见提交）。

@@ -31,7 +31,7 @@ export default {
   },
 
   rebuild: {
-    confirm: 'Type the instance identity to confirm',
+    confirm: 'Password admin (conferma)',
     contentPackHint: 'Content scopes rebuild the acting admin’s whole workspace together (folders and attachments depend on each other). For a full instance rebuild, select users/admins and keep “include content” checked.',
     danger: 'Destructive: this overwrites the selected data. Back up this instance (database + S3) before continuing. If admins are selected, the current admin is replaced and can no longer sign in.',
     description: 'Replace this instance\'s data with a source instance. The source admin starts the push using a one-time token generated here.',
