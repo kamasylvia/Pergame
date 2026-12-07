@@ -53,6 +53,7 @@ export default {
     imported: '{n}개 링크 가져옴, {docs}개 문서 갱신됨 ({failed}개 실패)',
     migrate: '로컬 복사',
     migrated: '{n}개 파일 복사됨 ({failed}개 실패)',
+    needsResave: '서버 키가 변경되었습니다. 이미지 호스트 설정을 다시 저장하세요.',
     personalTitle: 'Personal image host',
     private: '비공개 노트',
     provider: 'Provider',

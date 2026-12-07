@@ -53,6 +53,7 @@ export default {
     imported: '已转存 {n} 个外链，更新 {docs} 篇文档（{failed} 个失败）',
     migrate: '转存本地',
     migrated: '已转存 {n} 个文件（{failed} 个失败）',
+    needsResave: '服务端密钥已更换，请重新保存图床设置。',
     personalTitle: '个人图床',
     private: '应用于私有笔记',
     provider: '图床服务',

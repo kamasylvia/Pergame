@@ -369,7 +369,7 @@ async fn serve_remote(
     download: bool,
 ) -> Result<Response, ApiError> {
     let bed = crate::imgbed::Imgbed::for_user(&state.db, owner_id)
-        .await
+        .await?
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;
     let url = obj
         .remote

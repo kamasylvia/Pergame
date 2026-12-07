@@ -49,6 +49,7 @@
       <div class="orphan-head">
         <div class="orphan-info">
           <span class="orphan-label">{{ t('cdn.imgbed.personalTitle') }}</span>
+          <span v-if="imgbed.needsResave" class="imgbed-warn">{{ t('cdn.imgbed.needsResave') }}</span>
           <span class="orphan-desc">{{ imgbed.effective ? t('cdn.imgbed.effectivePersonal') : imgbed.instanceFallback ? t('cdn.imgbed.effectiveInstance') : t('cdn.imgbed.effectiveNone') }}</span>
         </div>
         <div class="orphan-actions">
@@ -345,6 +346,7 @@ const imgbed = reactive({
   provider: '',
   enabled: true,
   config: {} as Record<string, string>,
+  needsResave: false,
   configuredSecrets: [] as string[],
   fields: [] as ImgbedField[],
   effective: false,
@@ -375,6 +377,7 @@ const fetchImgbed = async () => {
     private_notes: boolean
     effective: boolean
     instance_fallback: boolean
+    needs_resave: boolean
     providers: ImgbedProvider[]
   }>('user/imgbed', 'GET');
   if (response.status === 'success' && response.result) {
@@ -384,6 +387,7 @@ const fetchImgbed = async () => {
     imgbed.enabled = result.enabled;
     imgbed.config = result.config ?? {};
     imgbed.configuredSecrets = result.configured_secrets ?? [];
+    imgbed.needsResave = result.needs_resave ?? false;
     imgbed.privateNotes = result.private_notes;
     imgbed.effective = result.effective;
     imgbed.instanceFallback = result.instance_fallback;
@@ -1002,5 +1006,10 @@ onUnmounted(() => {
   padding: 0 1rem 1rem;
   color: var(--text-secondary);
   word-break: break-all;
+}
+
+.imgbed-warn {
+  color: var(--text-error, #a11);
+  font-size: 0.85em;
 }
 </style>

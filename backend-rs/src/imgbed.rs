@@ -1,15 +1,20 @@
 //! Image-host adapters. Instance config ([Imgbed]/IMGBED_*) is the fallback;
 //! a user row in `user_imgbed` overrides it. Provider set mirrors PicGo's
 //! built-in uploaders (SM.MS/S.EE, Imgur, GitHub, Qiniu, Aliyun OSS, Tencent
-//! COS, Upyun) plus the original generic multipart adapter.
+//! COS, Upyun) and adds CloudFlare-ImgBed plus the original generic multipart
+//! adapter.
 
+use aes_gcm::aead::{Aead, KeyInit, Payload};
+use aes_gcm::{Aes256Gcm, Nonce};
 use base64::Engine as _;
+use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use md5::Md5;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Serialize;
 use serde_json::Value;
 use sha1::{Digest as _, Sha1};
+use sha2::Sha256;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -27,6 +32,7 @@ enum Provider {
     Aliyun(Aliyun),
     Tcyun(Tcyun),
     Upyun(Upyun),
+    CfBed(CfBed),
 }
 
 #[derive(Debug, Clone)]
@@ -106,6 +112,14 @@ struct Upyun {
 }
 
 #[derive(Debug, Clone)]
+struct CfBed {
+    base_url: String,
+    auth_code: String,
+    channel: String,
+    folder: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct Imgbed {
     provider: Provider,
     client: reqwest::Client,
@@ -134,6 +148,9 @@ pub struct UserRow {
     pub provider: String,
     pub enabled: bool,
     pub config: Value,
+    /// Legacy plaintext row: decrypt succeeded without AEAD, UI must nudge
+    /// the user to re-save.
+    pub needs_resave: bool,
 }
 
 impl Imgbed {
@@ -226,6 +243,17 @@ impl Imgbed {
                 endpoint: get(config, "endpoint"),
                 options: get(config, "options"),
             }),
+            "cfimgbed" => Provider::CfBed(CfBed {
+                base_url: required_https(config, "baseUrl")?
+                    .trim_end_matches('/')
+                    .to_string(),
+                auth_code: get(config, "authCode"),
+                channel: {
+                    let c = get(config, "uploadChannel");
+                    if c.is_empty() { "telegram".into() } else { c }
+                },
+                folder: get(config, "uploadFolder"),
+            }),
             "upyun" => Provider::Upyun(Upyun {
                 bucket: required(config, "bucket")?,
                 operator: required(config, "operator")?,
@@ -266,19 +294,22 @@ impl Imgbed {
     }
 
     /// User override if present, otherwise the instance fallback. A user row
-    /// with `enabled = false` disables the host for that user.
-    pub async fn for_user(db: &PgPool, user_id: Uuid) -> Option<Self> {
+    /// with `enabled = false` disables the host for that user. Decryption or
+    /// validation failures surface instead of silently falling back, so a key
+    /// rotation never sends one user's bytes to someone else's host.
+    pub async fn for_user(db: &PgPool, user_id: Uuid) -> Result<Option<Self>, ApiError> {
         match load_row(db, user_id).await {
             Ok(Some(row)) => {
                 if !row.enabled {
-                    return None;
+                    return Ok(None);
                 }
-                Self::from_user(&row.provider, &row.config).ok().flatten()
+                Self::from_user(&row.provider, &row.config)
             }
-            Ok(None) => Self::from_config(),
+            Ok(None) => Ok(Self::from_config()),
+            Err(ApiError::BadRequest(_)) => Err(ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into())),
             Err(e) => {
                 tracing::warn!(error = %e, "image-host user config lookup failed; using instance fallback");
-                Self::from_config()
+                Ok(Self::from_config())
             }
         }
     }
@@ -299,6 +330,7 @@ impl Imgbed {
             Provider::Aliyun(p) => self.upload_aliyun(p, bytes, filename, mime).await,
             Provider::Tcyun(p) => self.upload_tcyun(p, bytes, filename, mime).await,
             Provider::Upyun(p) => self.upload_upyun(p, bytes, filename, mime).await,
+            Provider::CfBed(p) => self.upload_cfbed(p, bytes, filename, mime).await,
         }
     }
 
@@ -684,21 +716,225 @@ impl Imgbed {
             p.options
         ))
     }
+
+    async fn upload_cfbed(
+        &self,
+        p: &CfBed,
+        bytes: &[u8],
+        filename: &str,
+        mime: &str,
+    ) -> Result<String, ApiError> {
+        let mut url = url::Url::parse(&format!("{}/upload", p.base_url))
+            .map_err(|_| ApiError::BadRequest("image host: invalid baseUrl".into()))?;
+        {
+            let mut query = url.query_pairs_mut();
+            if !p.auth_code.is_empty() {
+                query.append_pair("authCode", &p.auth_code);
+            }
+            if !p.channel.is_empty() {
+                query.append_pair("uploadChannel", &p.channel);
+            }
+            if !p.folder.is_empty() {
+                query.append_pair("uploadFolder", &p.folder);
+            }
+            query
+                .append_pair("returnFormat", "full")
+                .append_pair("responseFormat", "object");
+        }
+        let part = reqwest::multipart::Part::bytes(bytes.to_vec())
+            .file_name(filename.to_string())
+            .mime_str(mime)
+            .map_err(|e| ApiError::BadRequest(format!("invalid image-host mime: {e}")))?;
+        let body = send(
+            self.client
+                .post(url)
+                .multipart(reqwest::multipart::Form::new().part("file", part)),
+        )
+        .await?;
+        let json: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+        for pointer in ["/publicUrl", "/src", "/0/publicUrl", "/0/src"].into_iter() {
+            if let Some(hit) = json.pointer(pointer).and_then(Value::as_str)
+                && !hit.is_empty()
+            {
+                return Ok(join_base(&p.base_url, hit));
+            }
+        }
+        Err(ApiError::BadRequest(
+            "CloudFlare-ImgBed response has no URL".into(),
+        ))
+    }
 }
+
+//  Key storage: IMGBED_SECRET_KEY if set, else JWT_SECRET. Rotating the key
+//  invalidates existing rows by design (decrypt fails -> needs_resave).
+//  `config` is kept as `{}` for new rows; the ciphertext columns hold secrets.
+/// Ciphertext bundle: (ciphertext, salt, nonce).
+type CipherBundle = (Vec<u8>, Vec<u8>, Vec<u8>);
+/// Decrypted-column read of `user_imgbed`.
+type ImgbedRow = (
+    String,
+    bool,
+    bool,
+    Option<Value>,
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+    Option<Vec<u8>>,
+);
 
 // ---------------------------------------------------------------- storage
 
-pub async fn load_row(db: &PgPool, user_id: Uuid) -> Result<Option<UserRow>, sqlx::Error> {
-    let row: Option<(String, bool, Value)> =
-        sqlx::query_as("SELECT provider, enabled, config FROM user_imgbed WHERE user_id = $1")
-            .bind(user_id)
-            .fetch_optional(db)
-            .await?;
-    Ok(row.map(|(provider, enabled, config)| UserRow {
+/// Current envelope format. The AEAD key comes from HKDF(master, per-row salt)
+/// with AAD = user_id, so copying a row to another account cannot decrypt.
+pub const IMGBED_KEY_VERSION: i32 = 1;
+
+/// User-visible message for unreadable rows; never leaks key material.
+pub const DECRYPT_ERROR_MESSAGE: &str =
+    "image-host config is unreadable with the current server key; please re-save it";
+
+pub fn master_key() -> Result<[u8; 32], ApiError> {
+    let raw = std::env::var("IMGBED_SECRET_KEY")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| {
+            std::env::var("JWT_SECRET")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        })
+        .ok_or_else(|| {
+            ApiError::Internal(Box::new(std::io::Error::other(
+                "IMGBED_SECRET_KEY (or JWT_SECRET) is not set",
+            )))
+        })?;
+    let digest = sha2::Sha256::digest(raw.as_bytes());
+    let mut key = [0u8; 32];
+    key.copy_from_slice(&digest);
+    Ok(key)
+}
+
+pub fn derive_key(master: &[u8; 32], salt: &[u8]) -> [u8; 32] {
+    let hk = Hkdf::<Sha256>::new(Some(salt), master);
+    let mut key = [0u8; 32];
+    hk.expand(b"pergame-user-imgbed-v1", &mut key)
+        .expect("HKDF output fits");
+    key
+}
+
+fn aad(user_id: Uuid) -> Vec<u8> {
+    let mut aad = b"user_imgbed:".to_vec();
+    aad.extend_from_slice(user_id.as_bytes());
+    aad
+}
+
+pub fn encrypt_config(
+    master: &[u8; 32],
+    user_id: Uuid,
+    config: &Value,
+) -> Result<CipherBundle, ApiError> {
+    let salt: [u8; 16] = rand::random();
+    let nonce_bytes: [u8; 12] = rand::random();
+    let key = derive_key(master, &salt);
+    let cipher = Aes256Gcm::new_from_slice(&key)
+        .map_err(|e| ApiError::Internal(Box::new(std::io::Error::other(e.to_string()))))?;
+    let plain = serde_json::to_vec(config)
+        .map_err(|e| ApiError::Internal(Box::new(std::io::Error::other(e.to_string()))))?;
+    let cipher_text = cipher
+        .encrypt(
+            &Nonce::from(nonce_bytes),
+            Payload {
+                msg: &plain,
+                aad: &aad(user_id),
+            },
+        )
+        .map_err(|_| {
+            ApiError::Internal(Box::new(std::io::Error::other(
+                "image-host config encrypt failed",
+            )))
+        })?;
+    Ok((cipher_text, salt.to_vec(), nonce_bytes.to_vec()))
+}
+
+pub fn decrypt_config(
+    master: &[u8; 32],
+    user_id: Uuid,
+    cipher_text: &[u8],
+    salt: &[u8],
+    nonce: &[u8],
+) -> Result<Value, ApiError> {
+    if nonce.len() != 12 {
+        return Err(ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into()));
+    }
+    let key = derive_key(master, salt);
+    let cipher = Aes256Gcm::new_from_slice(&key)
+        .map_err(|e| ApiError::Internal(Box::new(std::io::Error::other(e.to_string()))))?;
+    let nonce_arr: [u8; 12] = nonce
+        .try_into()
+        .map_err(|_| ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into()))?;
+    let plain = cipher
+        .decrypt(
+            &Nonce::from(nonce_arr),
+            Payload {
+                msg: cipher_text,
+                aad: &aad(user_id),
+            },
+        )
+        .map_err(|_| ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into()))?;
+    serde_json::from_slice(&plain).map_err(|_| ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into()))
+}
+
+pub async fn load_row(db: &PgPool, user_id: Uuid) -> Result<Option<UserRow>, ApiError> {
+    let row: Option<ImgbedRow> = sqlx::query_as(
+        "SELECT provider, enabled, config_cipher IS NOT NULL, config, config_cipher, salt, nonce \
+             FROM user_imgbed WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    .map_err(ApiError::from)?;
+    let Some((provider, enabled, has_cipher, legacy, cipher, salt, nonce)) = row else {
+        return Ok(None);
+    };
+    if !has_cipher {
+        return Ok(Some(UserRow {
+            provider,
+            enabled,
+            config: legacy.unwrap_or(Value::Null),
+            needs_resave: true,
+        }));
+    }
+    let (Some(cipher), Some(salt), Some(nonce)) = (cipher, salt, nonce) else {
+        return Err(ApiError::BadRequest(DECRYPT_ERROR_MESSAGE.into()));
+    };
+    let master = master_key()?;
+    let config = decrypt_config(&master, user_id, &cipher, &salt, &nonce)?;
+    Ok(Some(UserRow {
         provider,
         enabled,
         config,
+        needs_resave: false,
     }))
+}
+
+/// Tolerant read for the settings page: unreadable ciphertext returns an
+/// empty config shell with `needs_resave` instead of an error.
+pub async fn load_row_for_view(db: &PgPool, user_id: Uuid) -> Result<Option<UserRow>, ApiError> {
+    match load_row(db, user_id).await {
+        Ok(row) => Ok(row),
+        Err(ApiError::BadRequest(_)) => {
+            let meta: Option<(String, bool)> =
+                sqlx::query_as("SELECT provider, enabled FROM user_imgbed WHERE user_id = $1")
+                    .bind(user_id)
+                    .fetch_optional(db)
+                    .await
+                    .map_err(ApiError::from)?;
+            Ok(meta.map(|(provider, enabled)| UserRow {
+                provider,
+                enabled,
+                config: Value::Null,
+                needs_resave: true,
+            }))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 pub async fn save_row(
@@ -707,20 +943,28 @@ pub async fn save_row(
     provider: &str,
     enabled: bool,
     config: &Value,
-) -> Result<(), sqlx::Error> {
+) -> Result<(), ApiError> {
+    let master = master_key()?;
+    let (cipher, salt, nonce) = encrypt_config(&master, user_id, config)?;
     sqlx::query(
-        "INSERT INTO user_imgbed (user_id, provider, enabled, config, updated_timestamp) \
-         VALUES ($1,$2,$3,$4,$5) \
+        "INSERT INTO user_imgbed \
+         (user_id, provider, enabled, config, config_cipher, salt, nonce, key_version, updated_timestamp) \
+         VALUES ($1,$2,$3,'{}',$4,$5,$6,$7,$8) \
          ON CONFLICT (user_id) DO UPDATE SET provider=EXCLUDED.provider, enabled=EXCLUDED.enabled, \
-         config=EXCLUDED.config, updated_timestamp=EXCLUDED.updated_timestamp",
+         config='{}', config_cipher=EXCLUDED.config_cipher, salt=EXCLUDED.salt, nonce=EXCLUDED.nonce, \
+         key_version=EXCLUDED.key_version, updated_timestamp=EXCLUDED.updated_timestamp",
     )
     .bind(user_id)
     .bind(provider)
     .bind(enabled)
-    .bind(config)
+    .bind(cipher)
+    .bind(salt)
+    .bind(nonce)
+    .bind(IMGBED_KEY_VERSION)
     .bind(crate::auth::service::now_ms())
     .execute(db)
-    .await?;
+    .await
+    .map_err(ApiError::from)?;
     Ok(())
 }
 
@@ -837,6 +1081,16 @@ pub fn providers() -> Vec<ProviderDef> {
                 input("url", "Custom domain", true),
                 input("options", "URL suffix", false),
                 input("path", "Storage path", false),
+            ],
+        },
+        ProviderDef {
+            id: "cfimgbed".into(),
+            name: "CloudFlare-ImgBed".into(),
+            fields: vec![
+                input("baseUrl", "Site URL (HTTPS)", true),
+                secret("authCode", "Upload auth code"),
+                input("uploadChannel", "Upload channel (telegram)", false),
+                input("uploadFolder", "Upload folder", false),
             ],
         },
         ProviderDef {
@@ -1081,7 +1335,7 @@ fn url_safe_b64(bytes: &[u8]) -> String {
 }
 
 fn hmac_sha1_bytes(key: &[u8], data: &[u8]) -> Vec<u8> {
-    let mut mac = HmacSha1::new_from_slice(key).expect("HMAC accepts any key length");
+    let mut mac = <HmacSha1 as Mac>::new_from_slice(key).expect("HMAC accepts any key length");
     mac.update(data);
     mac.finalize().into_bytes().to_vec()
 }
@@ -1106,6 +1360,18 @@ fn http_date() -> String {
 
 fn shorten(s: &str) -> String {
     s.chars().take(180).collect()
+}
+
+fn join_base(base: &str, hit: &str) -> String {
+    let hit = hit.trim();
+    if hit.starts_with("http://") || hit.starts_with("https://") {
+        return hit.to_string();
+    }
+    format!(
+        "{}/{}",
+        base.trim_end_matches('/'),
+        hit.trim_start_matches('/')
+    )
 }
 
 fn internal(msg: String) -> ApiError {
@@ -1178,5 +1444,41 @@ mod tests {
     #[test]
     fn encodes_path_segments() {
         assert_eq!(encode_path("a b/c.png"), "a%20b/c.png");
+    }
+
+    #[test]
+    fn join_base_handles_relative_hits() {
+        assert_eq!(
+            join_base("https://img.example.com/", "/file/a.png"),
+            "https://img.example.com/file/a.png"
+        );
+        assert_eq!(
+            join_base("https://img.example.com", "https://cdn.example/a.png"),
+            "https://cdn.example/a.png"
+        );
+    }
+
+    #[test]
+    fn config_envelope_binds_user() {
+        let master = [7u8; 32];
+        let alice = Uuid::now_v7();
+        let bob = Uuid::now_v7();
+        let config = serde_json::json!({"token": "secret"});
+        let (ct, salt, nonce) = encrypt_config(&master, alice, &config).expect("encrypt");
+        assert_eq!(
+            decrypt_config(&master, alice, &ct, &salt, &nonce).expect("decrypt"),
+            config
+        );
+        assert!(decrypt_config(&master, bob, &ct, &salt, &nonce).is_err());
+        assert!(decrypt_config(&[8u8; 32], alice, &ct, &salt, &nonce).is_err());
+    }
+
+    #[test]
+    fn derive_key_uses_salt() {
+        let master = [7u8; 32];
+        assert_ne!(
+            derive_key(&master, b"salt-a"),
+            derive_key(&master, b"salt-b")
+        );
     }
 }

@@ -53,6 +53,7 @@ export default {
     imported: '{n} Link(s) importiert, {docs} Dokument(e) aktualisiert ({failed} fehlgeschlagen)',
     migrate: 'Lokal kopieren',
     migrated: '{n} Datei(en) kopiert ({failed} fehlgeschlagen)',
+    needsResave: 'Serverschlüssel geändert; Bildhost-Einstellungen erneut speichern.',
     personalTitle: 'Personal image host',
     private: 'Private Notizen',
     provider: 'Provider',

@@ -53,6 +53,7 @@ export default {
     imported: '{n} lien(s) importé(s), {docs} document(s) mis à jour ({failed} échec(s))',
     migrate: 'Copier le local',
     migrated: '{n} fichier(s) copié(s) ({failed} échec(s))',
+    needsResave: 'Clé serveur modifiée ; réenregistrez votre hébergeur d’images.',
     personalTitle: 'Personal image host',
     private: 'Notes privées',
     provider: 'Provider',

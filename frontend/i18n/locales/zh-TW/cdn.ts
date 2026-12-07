@@ -53,6 +53,7 @@ export default {
     imported: '已轉存 {n} 個外鏈，更新 {docs} 篇文件（{failed} 個失敗）',
     migrate: '轉存本機',
     migrated: '已轉存 {n} 個檔案（{failed} 個失敗）',
+    needsResave: '伺服器金鑰已更換，請重新儲存圖床設定。',
     personalTitle: 'Personal image host',
     private: '套用於私人筆記',
     provider: 'Provider',

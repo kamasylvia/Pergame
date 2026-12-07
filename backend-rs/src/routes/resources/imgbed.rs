@@ -81,7 +81,7 @@ pub async fn status(
         .and_then(|s| s.general.get("imgbedPrivate").and_then(|v| v.as_bool()))
         .unwrap_or(false);
     Ok(ApiOk::ok(json!({
-        "enabled": crate::imgbed::Imgbed::for_user(&state.db, auth.user_id()).await.is_some(),
+        "enabled": crate::imgbed::Imgbed::for_user(&state.db, auth.user_id()).await?.is_some(),
         "private_notes": private,
     })))
 }
@@ -94,7 +94,7 @@ pub async fn migrate_local(
     Json(input): Json<TransferInput>,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
     let bed = crate::imgbed::Imgbed::for_user(&state.db, auth.user_id())
-        .await
+        .await?
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;
     let storage = state
         .storage
@@ -230,7 +230,7 @@ pub async fn import_external(
     Json(input): Json<TransferInput>,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
     let bed = crate::imgbed::Imgbed::for_user(&state.db, auth.user_id())
-        .await
+        .await?
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(60))

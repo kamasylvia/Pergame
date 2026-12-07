@@ -53,6 +53,7 @@ export default {
     imported: '{n} link importati, {docs} documenti aggiornati ({failed} non riusciti)',
     migrate: 'Copia locale',
     migrated: '{n} file copiati ({failed} non riusciti)',
+    needsResave: 'Chiave server modificata; salva di nuovo l’image host.',
     personalTitle: 'Personal image host',
     private: 'Note private',
     provider: 'Provider',

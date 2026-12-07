@@ -37,20 +37,30 @@ fn private_notes(row: Option<crate::repo::settings_stats::SettingsRow>) -> bool 
 }
 
 async fn view(state: &AppState, user_id: uuid::Uuid) -> Result<ApiOk<Value>, ApiError> {
-    let row = imgbed::load_row(&state.db, user_id).await?;
+    let row = imgbed::load_row_for_view(&state.db, user_id).await?;
     let settings = crate::repo::settings_stats::get_settings(&state.db, user_id)
         .await
         .ok()
         .flatten();
-    let effective = imgbed::Imgbed::for_user(&state.db, user_id).await.is_some();
+    let effective = imgbed::Imgbed::for_user(&state.db, user_id)
+        .await
+        .ok()
+        .flatten()
+        .is_some();
     let instance_fallback = imgbed::Imgbed::from_config().is_some();
 
-    let (provider, enabled, config, configured) = match row {
+    let (provider, enabled, config, configured, needs_resave) = match row {
         Some(row) => {
             let (masked, configured) = imgbed::mask_config(&row.provider, &row.config);
-            (row.provider, row.enabled, masked, configured)
+            (
+                row.provider,
+                row.enabled,
+                masked,
+                configured,
+                row.needs_resave,
+            )
         }
-        None => (String::new(), true, json!({}), Vec::new()),
+        None => (String::new(), true, json!({}), Vec::new(), false),
     };
 
     Ok(ApiOk::ok(json!({
@@ -61,6 +71,7 @@ async fn view(state: &AppState, user_id: uuid::Uuid) -> Result<ApiOk<Value>, Api
         "private_notes": private_notes(settings),
         "effective": effective,
         "instance_fallback": instance_fallback,
+        "needs_resave": needs_resave,
         "providers": imgbed::providers(),
     })))
 }

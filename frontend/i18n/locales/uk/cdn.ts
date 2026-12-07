@@ -53,6 +53,7 @@ export default {
     imported: 'Імпортовано {n} посилань, оновлено {docs} документ(ів) ({failed} з помилками)',
     migrate: 'Копіювати локальні',
     migrated: 'Скопійовано {n} файл(ів) ({failed} з помилками)',
+    needsResave: 'Ключ сервера змінено; збережіть налаштування хостингу зображень ще раз.',
     personalTitle: 'Personal image host',
     private: 'Приватні нотатки',
     provider: 'Provider',
