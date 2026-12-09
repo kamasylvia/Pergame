@@ -2,7 +2,14 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
-## [0.0.21] - 2026-12-05
+## [0.0.22] - 2026-12-09
+
+- Image host: per-user PicGo-compatible providers (SM.MS, Imgur, GitHub, Qiniu, Aliyun, Tencent, Upyun, CloudFlare-ImgBed, generic HTTP) with encrypted configs; self-hosted providers split upload URL from public URL (HTTP allowed).
+- Image host: transfer tools — CDN panel (whole library), document menu and editor toolbar (single doc) copy local or external media to the host; transfers unlock after a successful Test.
+- Admin: single-administrator enforcement, role/username management, runtime registration toggle; deleting users needs MFA-first step-up confirmation.
+- Admin: user table select-all fix, bulk delete into the ACTION column header, edit/delete action icons.
+- Rebuild: scoped cross-instance rebuild with MFA-first token confirmation.
+- Editor: markdown guide colors follow the active theme.
 
 - MCP: remote clients no longer get `403 Host header is not allowed`; rmcp's loopback-only Host guard is disabled (`/api/mcp` still requires a bearer token).
 - Editor: `Cmd/Ctrl+/` inside a fenced code block now uses that language's comment syntax (YAML `#`, JS `//`, SQL `--`, HTML `<!-- -->`, CSS `/* */`, …) and toggles off cleanly.
