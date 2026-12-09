@@ -963,6 +963,11 @@ onUnmounted(() => {
   > :last-child {
     margin-top: auto;
   }
+
+  em {
+    font-style: normal;
+    color: var(--red, red);
+  }
 }
 
 .imgbed-form input,

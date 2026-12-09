@@ -2,6 +2,10 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
+## [0.0.26] - 2026-12-09
+
+- Image host: required-field asterisks are red.
+
 ## [0.0.25] - 2026-12-09
 
 - Image host: the provider form's labels reserve two lines and its inputs/selects share one height, so a wrapped label no longer misaligns the row.
