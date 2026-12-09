@@ -6,11 +6,7 @@
     <DataTable v-if="rows?.length" ref="tableRef" :headers="headers" :rows="rows || []">
       <template #username="{ cell }"> <UserAvatar :user="cell?.data as User" />&nbsp;&nbsp;&nbsp;{{ (cell?.data as User).username }} </template>
       <template #bulk-actions="{ selected }">
-        <div class="bulk-actions">
-          <span class="selected-count">{{ selected.length }}</span>
-          <span class="divider" />
-          <span :title="t('admin.users.deleteUser')" @click="bulkDelete(selected)"><Icon name="delete" fill="var(--red)" class="action-btn" /></span>
-        </div>
+        <span class="bulk-head" :title="t('admin.users.deleteUser')" @click="bulkDelete(selected)"><Icon name="delete" fill="var(--red)" class="action-btn" /></span>
       </template>
       <template #action="{ cell }">
         <NuxtLink :to="`/dashboard/admin/users/${(cell?.data as User).id}`"><Icon name="edit" style="margin-right: 14px" /></NuxtLink>
@@ -78,20 +74,8 @@ function bulkDelete(lines: Field[]) {
 </script>
 
 <style scoped lang="scss">
-.bulk-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.selected-count {
-  font-weight: 600;
-}
-
-.divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border);
+.bulk-head {
+  cursor: pointer;
 }
 
 .action-btn {

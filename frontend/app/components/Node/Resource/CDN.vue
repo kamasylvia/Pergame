@@ -190,18 +190,7 @@
     <div v-if="filteredResources.length" class="resources-list">
       <DataTable v-if="view === 'table'" ref="dataTable" :headers="headers" :rows="rows">
         <template #bulk-actions="{ selected }">
-          <div class="bulk-actions">
-            <span class="selected-count">{{ selected.length }}</span>
-            <span class="divider" />
-            <AppSelect
-              v-model="bulkParentId"
-              :items="parentNodes"
-              :placeholder="t('common.placeholder.parent')"
-              size="240px"
-              @update:model-value="parentId => bulkSetParent(selected, parentId)"
-            />
-            <span @click="bulkDelete(selected)"><Icon name="delete" fill="var(--text-secondary)" class="action-btn" /></span>
-          </div>
+          <span class="bulk-head" @click="bulkDelete(selected)"><Icon name="delete" fill="var(--text-secondary)" class="action-btn" /></span>
         </template>
         <template #action="{ cell }">
           <NuxtLink :href="`/dashboard/cdn/${(cell?.data as Node).id}/preview`" style="margin-right: 10px"><Icon name="view" /> </NuxtLink>
@@ -239,7 +228,6 @@ import ResourceContextMenu from '~/components/Node/Action/ResourceContextMenu.vu
 import DeleteNodeModal from '~/components/Node/Modals/Delete.vue';
 import OrphanPreviewModal from '~/components/Node/Resource/OrphanPreviewModal.vue';
 import { readableFileSize, resolvePreviewUrl } from '~/helpers/resources';
-import { assignParent } from '~/helpers/resources-parent';
 import { resolveNodeColor } from '~/helpers/node';
 import { makeRequest } from '~/stores/_utils';
 
@@ -269,7 +257,6 @@ const notifications = useNotifications();
 
 const view = ref<'list' | 'table'>('list');
 const dataTable = ref<{ selectedRows: Field[] } | null>(null);
-const bulkParentId = ref<string | number>('');
 const selectedFiles = ref<File[]>([]);
 const fileLinks = ref<string[]>([]);
 const isLoading = ref(false);
@@ -659,22 +646,6 @@ const bulkDelete = async (lines: Field[]) => {
   modals.add(new Modal(shallowRef(DeleteNodeModal), { props: { nodes: resources, redirectTo: '/dashboard/cdn' }, size: 'small' }));
 };
 
-const bulkSetParent = async (lines: Field[], parentId: string | number) => {
-  if (!parentId) return;
-
-  const resources = assignParent(
-    lines.map(line => line.action?.data as Node),
-    parentId,
-  );
-  try {
-    await Promise.all(resources.map(resource => nodesStore.update(resource)));
-    bulkParentId.value = '';
-    if (dataTable.value) dataTable.value.selectedRows = [];
-    notifications.add({ title: t('common.actions.update'), type: 'success' });
-  } catch (e) {
-    notifications.add({ message: String(e), title: 'Error', type: 'error' });
-  }
-};
 
 // Shortcuts
 function handleKeydown(event: KeyboardEvent) {
@@ -897,11 +868,8 @@ onUnmounted(() => {
   }
 }
 
-.bulk-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+.bulk-head {
+  cursor: pointer;
 }
 
 .action-btn {
@@ -910,26 +878,6 @@ onUnmounted(() => {
   &:hover {
     background: var(--surface-transparent);
   }
-}
-
-.selected-count {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 32px;
-  height: 34px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  font-size: 12px;
-  font-weight: bold;
-  color: var(--text-secondary);
-}
-
-.divider {
-  height: 32px;
-  margin-left: 4px;
-  border-left: 1px solid var(--border);
 }
 
 .resources-list {

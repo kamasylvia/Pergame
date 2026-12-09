@@ -2,7 +2,6 @@
   <div class="table">
     <header>
       <input v-model="searchInput" type="text" :placeholder="t('components.dataTable.searchPlaceholder')" />
-      <slot v-if="selectedRows.length > 0" name="bulk-actions" :selected="selectedRows"> </slot>
     </header>
 
     <div class="wrapper">
@@ -17,7 +16,11 @@
               />
             </th>
             <th v-for="header in headers" :key="header.key" scope="col" :class="header.align && `align-${header.align}`">
-              <span>{{ header.label }}</span>
+              <span v-if="!(selectedRows.length > 0 && header.key === 'action')">{{ header.label }}</span>
+              <span v-else class="bulk-head-cell">
+                <span class="selected-count">{{ selectedRows.length }}</span>
+                <slot name="bulk-actions" :selected="selectedRows"> </slot>
+              </span>
             </th>
           </tr>
         </thead>
@@ -228,6 +231,17 @@ th {
 
   &.align-right {
     padding-right: 30px;
+  }
+
+  .bulk-head-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+  }
+
+  .selected-count {
+    font-weight: 700;
   }
 }
 
