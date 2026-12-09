@@ -949,11 +949,27 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+
+  // Two-line reserve: labels wrap ("Public URL (defaults to upload URL)"),
+  // and without it one wrapped label pushes its control down while its
+  // neighbours stay put.
+  > span {
+    display: block;
+    min-height: 2.6em;
+    line-height: 1.3;
+  }
+
+  // Controls share a baseline regardless of label length.
+  > :last-child {
+    margin-top: auto;
+  }
 }
 
 .imgbed-form input,
 .imgbed-form select {
+  box-sizing: border-box;
   width: 100%;
+  height: 38px;
 }
 
 .imgbed-result {
@@ -963,7 +979,7 @@ onUnmounted(() => {
 }
 
 .imgbed-warn {
-  color: var(--text-error, #a11);
   font-size: 0.85em;
+  color: var(--text-error, #a11);
 }
 </style>
