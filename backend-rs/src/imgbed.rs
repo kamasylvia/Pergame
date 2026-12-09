@@ -38,6 +38,7 @@ enum Provider {
 #[derive(Debug, Clone)]
 struct Generic {
     endpoint: String,
+    public_url: String,
     token: String,
     field: String,
     auth_header: String,
@@ -63,7 +64,7 @@ struct Github {
     branch: String,
     token: String,
     path: String,
-    custom_url: String,
+    public_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -84,7 +85,7 @@ struct Aliyun {
     bucket: String,
     area: String,
     path: String,
-    custom_url: String,
+    public_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -96,7 +97,7 @@ struct Tcyun {
     app_id: String,
     area: String,
     path: String,
-    custom_url: String,
+    public_url: String,
     endpoint: String,
     options: String,
 }
@@ -113,7 +114,8 @@ struct Upyun {
 
 #[derive(Debug, Clone)]
 struct CfBed {
-    base_url: String,
+    upload_url: String,
+    public_url: String,
     auth_code: String,
     channel: String,
     folder: String,
@@ -164,6 +166,7 @@ impl Imgbed {
         Some(Self {
             provider: Provider::Generic(Generic {
                 endpoint: cfg.endpoint.clone(),
+                public_url: cfg.public_url.clone(),
                 token: cfg.token.clone(),
                 field: if cfg.field.is_empty() {
                     "file".into()
@@ -206,7 +209,7 @@ impl Imgbed {
                 },
                 token: required(config, "token")?,
                 path: get(config, "path"),
-                custom_url: get(config, "customUrl"),
+                public_url: optional_url(config, "publicUrl")?,
             }),
             "qiniu" => Provider::Qiniu(Qiniu {
                 access_key: required(config, "accessKey")?,
@@ -226,7 +229,7 @@ impl Imgbed {
                 bucket: required(config, "bucket")?,
                 area: required(config, "area")?,
                 path: get(config, "path"),
-                custom_url: get(config, "customUrl"),
+                public_url: optional_url(config, "publicUrl")?,
             }),
             "tcyun" => Provider::Tcyun(Tcyun {
                 version: {
@@ -239,12 +242,15 @@ impl Imgbed {
                 app_id: get(config, "appId"),
                 area: required(config, "area")?,
                 path: get(config, "path"),
-                custom_url: get(config, "customUrl"),
+                public_url: optional_url(config, "publicUrl")?,
                 endpoint: get(config, "endpoint"),
                 options: get(config, "options"),
             }),
             "cfimgbed" => Provider::CfBed(CfBed {
-                base_url: required_https(config, "baseUrl")?
+                upload_url: required_url(config, "uploadUrl")?
+                    .trim_end_matches('/')
+                    .to_string(),
+                public_url: optional_url(config, "publicUrl")?
                     .trim_end_matches('/')
                     .to_string(),
                 auth_code: get(config, "authCode"),
@@ -263,7 +269,8 @@ impl Imgbed {
                 path: get(config, "path"),
             }),
             "generic" => Provider::Generic(Generic {
-                endpoint: required_https(config, "endpoint")?,
+                endpoint: required_url(config, "endpoint")?,
+                public_url: optional_url(config, "publicUrl")?,
                 token: get(config, "token"),
                 field: {
                     let f = get(config, "field");
@@ -492,7 +499,7 @@ impl Imgbed {
             )));
         }
         let json: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
-        if !p.custom_url.is_empty() {
+        if !p.public_url.is_empty() {
             return Ok(github_public_url(p, filename));
         }
         json.pointer("/content/download_url")
@@ -576,10 +583,10 @@ impl Imgbed {
             )
             .body(bytes.to_vec());
         send(req).await?;
-        let base = if p.custom_url.is_empty() {
+        let base = if p.public_url.is_empty() {
             format!("https://{}.{}.aliyuncs.com", p.bucket, p.area)
         } else {
-            p.custom_url.trim_end_matches('/').to_string()
+            p.public_url.trim_end_matches('/').to_string()
         };
         Ok(format!("{}/{}", base, encode_path(&object)))
     }
@@ -630,14 +637,14 @@ impl Imgbed {
                     "Tencent COS v4 upload rejected".into(),
                 ));
             }
-            let base = if p.custom_url.is_empty() {
+            let base = if p.public_url.is_empty() {
                 return json
                     .pointer("/data/source_url")
                     .and_then(Value::as_str)
                     .map(str::to_string)
                     .ok_or_else(|| ApiError::BadRequest("COS response has no URL".into()));
             } else {
-                p.custom_url.trim_end_matches('/').to_string()
+                p.public_url.trim_end_matches('/').to_string()
             };
             return Ok(format!("{}/{}{}", base, object, p.options));
         }
@@ -672,10 +679,10 @@ impl Imgbed {
             .header(reqwest::header::USER_AGENT, "PicGo")
             .body(bytes.to_vec());
         send(req).await?;
-        let base = if p.custom_url.is_empty() {
+        let base = if p.public_url.is_empty() {
             format!("https://{host}")
         } else {
-            p.custom_url.trim_end_matches('/').to_string()
+            p.public_url.trim_end_matches('/').to_string()
         };
         Ok(format!("{base}/{encoded}{}", p.options))
     }
@@ -724,8 +731,8 @@ impl Imgbed {
         filename: &str,
         mime: &str,
     ) -> Result<String, ApiError> {
-        let mut url = url::Url::parse(&format!("{}/upload", p.base_url))
-            .map_err(|_| ApiError::BadRequest("image host: invalid baseUrl".into()))?;
+        let mut url = url::Url::parse(&format!("{}/upload", p.upload_url))
+            .map_err(|_| ApiError::BadRequest("image host: invalid uploadUrl".into()))?;
         {
             let mut query = url.query_pairs_mut();
             if !p.auth_code.is_empty() {
@@ -756,7 +763,7 @@ impl Imgbed {
             if let Some(hit) = json.pointer(pointer).and_then(Value::as_str)
                 && !hit.is_empty()
             {
-                return Ok(join_base(&p.base_url, hit));
+                return Ok(join_base(&cfbed_base(p), hit));
             }
         }
         Err(ApiError::BadRequest(
@@ -948,11 +955,11 @@ pub async fn save_row(
     let (cipher, salt, nonce) = encrypt_config(&master, user_id, config)?;
     sqlx::query(
         "INSERT INTO user_imgbed \
-         (user_id, provider, enabled, config, config_cipher, salt, nonce, key_version, updated_timestamp) \
-         VALUES ($1,$2,$3,'{}',$4,$5,$6,$7,$8) \
+         (user_id, provider, enabled, config, config_cipher, salt, nonce, key_version, updated_timestamp, tested_timestamp) \
+         VALUES ($1,$2,$3,'{}',$4,$5,$6,$7,$8,NULL) \
          ON CONFLICT (user_id) DO UPDATE SET provider=EXCLUDED.provider, enabled=EXCLUDED.enabled, \
          config='{}', config_cipher=EXCLUDED.config_cipher, salt=EXCLUDED.salt, nonce=EXCLUDED.nonce, \
-         key_version=EXCLUDED.key_version, updated_timestamp=EXCLUDED.updated_timestamp",
+         key_version=EXCLUDED.key_version, updated_timestamp=EXCLUDED.updated_timestamp, tested_timestamp=NULL",
     )
     .bind(user_id)
     .bind(provider)
@@ -974,6 +981,45 @@ pub async fn delete_row(db: &PgPool, user_id: Uuid) -> Result<(), sqlx::Error> {
         .execute(db)
         .await?;
     Ok(())
+}
+
+/// Marks the row tested (a 1×1 upload just succeeded through this config).
+/// Returns false when there is no row to stamp (test-before-save).
+pub async fn mark_tested(db: &PgPool, user_id: Uuid, provider: &str) -> Result<bool, sqlx::Error> {
+    let done = sqlx::query(
+        "UPDATE user_imgbed SET tested_timestamp = $2 \
+         WHERE user_id = $1 AND provider = $3",
+    )
+    .bind(user_id)
+    .bind(crate::auth::service::now_ms())
+    .bind(provider)
+    .execute(db)
+    .await?;
+    Ok(done.rows_affected() > 0)
+}
+
+/// Transfer gate: the row exists, is enabled, and passed a test since save.
+pub async fn tested(db: &PgPool, user_id: Uuid) -> Result<bool, sqlx::Error> {
+    let hit: Option<(bool,)> = sqlx::query_as(
+        "SELECT enabled FROM user_imgbed \
+         WHERE user_id = $1 AND enabled AND tested_timestamp IS NOT NULL",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(hit.is_some())
+}
+
+/// Rejects transfers until the user passes a test upload on the saved config.
+pub async fn require_tested(db: &PgPool, user_id: Uuid) -> Result<(), ApiError> {
+    let ok = tested(db, user_id).await.map_err(ApiError::from)?;
+    if ok {
+        Ok(())
+    } else {
+        Err(ApiError::BadRequest(
+            "image host: run a successful Test before transferring".into(),
+        ))
+    }
 }
 
 /// Provider metadata for the settings form. Secrets are `password` fields.
@@ -1027,7 +1073,7 @@ pub fn providers() -> Vec<ProviderDef> {
                 input("branch", "Branch", false),
                 secret("token", "Personal access token"),
                 input("path", "Storage path", false),
-                input("customUrl", "Custom URL", false),
+                input("publicUrl", "Public URL (optional)", false),
             ],
         },
         ProviderDef {
@@ -1052,7 +1098,7 @@ pub fn providers() -> Vec<ProviderDef> {
                 input("bucket", "Bucket", true),
                 input("area", "Area", true),
                 input("path", "Storage path", false),
-                input("customUrl", "Custom URL", false),
+                input("publicUrl", "Public URL (optional)", false),
             ],
         },
         ProviderDef {
@@ -1066,7 +1112,7 @@ pub fn providers() -> Vec<ProviderDef> {
                 input("appId", "App ID (v4)", false),
                 input("area", "Area", true),
                 input("path", "Storage path", false),
-                input("customUrl", "Custom URL", false),
+                input("publicUrl", "Public URL (optional)", false),
                 input("endpoint", "Endpoint (optional)", false),
                 input("options", "URL suffix", false),
             ],
@@ -1087,7 +1133,8 @@ pub fn providers() -> Vec<ProviderDef> {
             id: "cfimgbed".into(),
             name: "CloudFlare-ImgBed".into(),
             fields: vec![
-                input("baseUrl", "Site URL (HTTPS)", true),
+                input("uploadUrl", "Upload URL", true),
+                input("publicUrl", "Public URL (defaults to upload URL)", false),
                 secret("authCode", "Upload auth code"),
                 input("uploadChannel", "Upload channel (telegram)", false),
                 input("uploadFolder", "Upload folder", false),
@@ -1097,8 +1144,8 @@ pub fn providers() -> Vec<ProviderDef> {
             id: "generic".into(),
             name: "Generic HTTP (PicGo-compatible)".into(),
             fields: vec![
-                input("endpoint", "Upload URL (HTTPS)", true),
-                secret("token", "Token (optional)"),
+                input("endpoint", "Upload URL", true),
+                input("publicUrl", "Public URL (optional)", false),
                 input("field", "File field (file)", false),
                 input("authHeader", "Auth header", false),
                 input("authPrefix", "Auth prefix", false),
@@ -1196,16 +1243,33 @@ fn required(config: &Value, key: &str) -> Result<String, ApiError> {
     }
 }
 
-fn required_https(config: &Value, key: &str) -> Result<String, ApiError> {
+/// Required URL field: must parse and be http(s). Self-hosted hosts behind a
+/// LAN or reverse proxy legitimately run plain HTTP, so no HTTPS forcing.
+fn required_url(config: &Value, key: &str) -> Result<String, ApiError> {
     let value = required(config, key)?;
-    let url = url::Url::parse(&value)
-        .map_err(|_| ApiError::BadRequest(format!("image host: invalid {key}")))?;
-    if url.scheme() != "https" && crate::auth::cookies::secure_cookies() {
-        return Err(ApiError::BadRequest(
-            "image host: endpoint must use HTTPS".into(),
-        ));
+    check_url(&value, key)?;
+    Ok(value)
+}
+
+/// Optional URL field: empty = unset, otherwise must parse as http(s).
+fn optional_url(config: &Value, key: &str) -> Result<String, ApiError> {
+    let value = get(config, key);
+    if !value.is_empty() {
+        check_url(&value, key)?;
     }
     Ok(value)
+}
+
+fn check_url(value: &str, key: &str) -> Result<(), ApiError> {
+    let url = url::Url::parse(value)
+        .map_err(|_| ApiError::BadRequest(format!("image host: invalid {key}")))?;
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return Err(ApiError::BadRequest(format!("image host: invalid {key}")));
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        return Err(ApiError::BadRequest(format!("image host: invalid {key}")));
+    }
+    Ok(())
 }
 
 async fn send(req: reqwest::RequestBuilder) -> Result<String, ApiError> {
@@ -1231,8 +1295,8 @@ fn github_error(e: reqwest::Error) -> ApiError {
 
 fn github_public_url(p: &Github, filename: &str) -> String {
     let object = encode_path(&format!("{}{}", p.path, filename));
-    if !p.custom_url.is_empty() {
-        format!("{}/{}", p.custom_url.trim_end_matches('/'), object)
+    if !p.public_url.is_empty() {
+        format!("{}/{}", p.public_url.trim_end_matches('/'), object)
     } else {
         format!(
             "https://raw.githubusercontent.com/{}/{}/{}",
@@ -1254,6 +1318,10 @@ fn resolve_generic(p: &Generic, src: &str) -> String {
             .replace("{src}", src)
             .replace("{endpoint}", p.endpoint.trim_end_matches('/'));
     }
+    // Public URL overrides the endpoint; empty = derive from the endpoint.
+    if !p.public_url.is_empty() {
+        return join_base(&p.public_url, src);
+    }
     if let Some(rest) = src.strip_prefix('/')
         && let Ok(base) = url::Url::parse(&p.endpoint)
         && let Some(host) = base.host_str()
@@ -1266,6 +1334,15 @@ fn resolve_generic(p: &Generic, src: &str) -> String {
         p.endpoint.trim_end_matches('/'),
         src.trim_start_matches('/')
     )
+}
+
+/// CfBed public base: `publicUrl` when set, otherwise the upload URL.
+fn cfbed_base(p: &CfBed) -> String {
+    if p.public_url.is_empty() {
+        p.upload_url.clone()
+    } else {
+        p.public_url.clone()
+    }
 }
 
 fn parse_src(body: &str, path: &str) -> Option<String> {
@@ -1405,8 +1482,9 @@ mod tests {
 
     #[test]
     fn resolves_generic_src_to_public_url() {
-        let mk = |template: &str| Generic {
+        let mk = |template: &str, public_url: &str| Generic {
             endpoint: "https://img.example.com/upload".into(),
+            public_url: public_url.into(),
             token: "t".into(),
             field: "file".into(),
             auth_header: "Authorization".into(),
@@ -1415,17 +1493,46 @@ mod tests {
             url_template: template.into(),
         };
         assert_eq!(
-            resolve_generic(&mk("{endpoint}{src}"), "/file/a.png"),
+            resolve_generic(&mk("{endpoint}{src}", ""), "/file/a.png"),
             "https://img.example.com/upload/file/a.png"
         );
         assert_eq!(
-            resolve_generic(&mk(""), "/file/a.png"),
+            resolve_generic(&mk("", ""), "/file/a.png"),
             "https://img.example.com/file/a.png"
         );
         assert_eq!(
-            resolve_generic(&mk(""), "https://cdn.example/a.png"),
+            resolve_generic(&mk("", ""), "https://cdn.example/a.png"),
             "https://cdn.example/a.png"
         );
+        assert_eq!(
+            resolve_generic(&mk("", "https://cdn.example"), "/file/a.png"),
+            "https://cdn.example/file/a.png"
+        );
+    }
+
+    #[test]
+    fn cfbed_public_base_falls_back_to_upload_url() {
+        let mk = |upload_url: &str, public_url: &str| CfBed {
+            upload_url: upload_url.into(),
+            public_url: public_url.into(),
+            auth_code: String::new(),
+            channel: "telegram".into(),
+            folder: String::new(),
+        };
+        assert_eq!(cfbed_base(&mk("https://up.example", "")), "https://up.example");
+        assert_eq!(
+            cfbed_base(&mk("https://up.example", "https://cdn.example")),
+            "https://cdn.example"
+        );
+    }
+
+    #[test]
+    fn url_checks_accept_http_and_reject_garbage() {
+        let cfg = serde_json::json!({"uploadUrl": "http://lan.local:8080"});
+        assert_eq!(required_url(&cfg, "uploadUrl").unwrap(), "http://lan.local:8080");
+        assert!(optional_url(&serde_json::json!({}), "publicUrl").is_ok());
+        assert!(required_url(&serde_json::json!({"uploadUrl": "ftp://x/y"}), "uploadUrl").is_err());
+        assert!(required_url(&serde_json::json!({"uploadUrl": "not a url"}), "uploadUrl").is_err());
     }
 
     #[test]

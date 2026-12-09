@@ -39,6 +39,7 @@
       <button class="menu-item" @click="action('pin')">
         <Icon :name="node.order === -1 ? 'pin_off' : 'pin'" />{{ node.order === -1 ? t('common.actions.unpin') : t('common.actions.pin') }}<kbd>P</kbd>
       </button>
+      <button v-if="node.role === 3" class="menu-item" @click="action('imgbedTransfer')"><Icon name="image" />{{ t('cdn.imgbed.transferTitle') }}</button>
     </div>
 
     <div v-if="nodesPermissionsStore.hasPermissions(node, 4)" class="menu-group">
@@ -56,6 +57,7 @@
 import NodePermissions from '../Modals/Permissions.vue';
 import NodeDeleteModal from '../Modals/Delete.vue';
 import NodeCloneModal from '../Modals/CloneTo.vue';
+import ImgbedTransferModal from '../Modals/ImgbedTransfer.vue';
 import CreateCategoryModal from '../Modals/CreateCategory.vue';
 import type { Node } from '~/stores';
 import { nodeFullPath, resolveNodeLink } from '~/helpers/node';
@@ -146,6 +148,14 @@ async function action(name: string) {
       break;
     case 'copyId':
       navigator.clipboard.writeText(props.node.id);
+      break;
+    case 'imgbedTransfer':
+      modals.add(
+        new Modal(shallowRef(ImgbedTransferModal), {
+          props: { nodeId: props.node.id, nodeName: props.node.name },
+          size: 'small',
+        }),
+      );
       break;
   }
   emit('close');

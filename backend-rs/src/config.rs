@@ -114,6 +114,8 @@ pub struct ImgbedConfig {
     pub response_path: String,
     #[serde(default, rename = "UrlTemplate")]
     pub url_template: String,
+    #[serde(default, rename = "PublicUrl")]
+    pub public_url: String,
     #[serde(default, rename = "DeleteTemplate")]
     pub delete_template: String,
 }
@@ -129,6 +131,7 @@ impl Default for ImgbedConfig {
             auth_prefix: default_imgbed_auth_prefix(),
             response_path: String::new(),
             url_template: String::new(),
+            public_url: String::new(),
             delete_template: String::new(),
         }
     }
@@ -250,6 +253,9 @@ impl Config {
         }
         if let Ok(v) = std::env::var("IMGBED_URL_TEMPLATE") {
             cfg.imgbed.url_template = v;
+        }
+        if let Ok(v) = std::env::var("IMGBED_PUBLIC_URL") {
+            cfg.imgbed.public_url = v;
         }
         if let Ok(v) = std::env::var("IMGBED_DELETE_TEMPLATE") {
             cfg.imgbed.delete_template = v;

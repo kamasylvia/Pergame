@@ -97,7 +97,7 @@
       <div class="orphan-head">
         <div class="orphan-info">
           <span class="orphan-label">{{ t('cdn.imgbed.title') }}</span>
-          <span class="orphan-desc">{{ imgbed.result || t('cdn.imgbed.hint') }}</span>
+          <span class="orphan-desc">{{ imgbed.result || (imgbed.tested ? t('cdn.imgbed.hint') : t('cdn.imgbed.testFirst')) }}</span>
         </div>
         <div class="orphan-actions">
           <label class="imgbed-check">
@@ -106,10 +106,10 @@
           </label>
           <label class="imgbed-check"><input v-model="imgbed.image" type="checkbox" /> {{ t('cdn.imgbed.images') }}</label>
           <label class="imgbed-check"><input v-model="imgbed.video" type="checkbox" /> {{ t('cdn.imgbed.videos') }}</label>
-          <AppButton type="secondary" small :disabled="imgbed.busy || !imgbed.image && !imgbed.video" @click="transferImgbed('migrate')">
+          <AppButton type="secondary" small :disabled="imgbed.busy || !imgbed.tested || (!imgbed.image && !imgbed.video)" @click="transferImgbed('migrate')">
             {{ imgbed.busy ? t('cdn.imgbed.running') : t('cdn.imgbed.migrate') }}
           </AppButton>
-          <AppButton type="secondary" small :disabled="imgbed.busy || !imgbed.image && !imgbed.video" @click="transferImgbed('import')">
+          <AppButton type="secondary" small :disabled="imgbed.busy || !imgbed.tested || (!imgbed.image && !imgbed.video)" @click="transferImgbed('import')">
             {{ imgbed.busy ? t('cdn.imgbed.running') : t('cdn.imgbed.import') }}
           </AppButton>
         </div>
@@ -351,6 +351,7 @@ const imgbed = reactive({
   fields: [] as ImgbedField[],
   effective: false,
   instanceFallback: false,
+  tested: false,
   privateNotes: false,
   image: true,
   video: false,
@@ -378,6 +379,7 @@ const fetchImgbed = async () => {
     effective: boolean
     instance_fallback: boolean
     needs_resave: boolean
+    tested: boolean
     providers: ImgbedProvider[]
   }>('user/imgbed', 'GET');
   if (response.status === 'success' && response.result) {
@@ -391,6 +393,7 @@ const fetchImgbed = async () => {
     imgbed.privateNotes = result.private_notes;
     imgbed.effective = result.effective;
     imgbed.instanceFallback = result.instance_fallback;
+    imgbed.tested = result.tested ?? false;
     imgbed.fields = imgbed.providers.find(p => p.id === result.provider)?.fields ?? [];
   }
 };
@@ -419,13 +422,16 @@ const testImgbed = async () => {
   imgbed.busy = true;
   imgbed.result = '';
   try {
-    const response = await makeRequest<{ url: string }>('user/imgbed/test', 'POST', {
+    const response = await makeRequest<{ url: string, tested: boolean }>('user/imgbed/test', 'POST', {
       provider: imgbed.provider,
       config: imgbed.config,
     });
-    imgbed.result = response.status === 'success' && response.result
-      ? t('cdn.imgbed.tested', { url: response.result.url })
-      : (response.message ?? t('cdn.imgbed.failed'));
+    if (response.status === 'success' && response.result) {
+      imgbed.tested = response.result.tested;
+      imgbed.result = t('cdn.imgbed.tested', { url: response.result.url });
+    } else {
+      imgbed.result = response.message ?? t('cdn.imgbed.failed');
+    }
   } finally {
     imgbed.busy = false;
   }

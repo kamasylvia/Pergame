@@ -83,6 +83,7 @@ pub async fn status(
     Ok(ApiOk::ok(json!({
         "enabled": crate::imgbed::Imgbed::for_user(&state.db, auth.user_id()).await?.is_some(),
         "private_notes": private,
+        "tested": crate::imgbed::tested(&state.db, auth.user_id()).await.map_err(ApiError::from)?,
     })))
 }
 
@@ -93,6 +94,7 @@ pub async fn migrate_local(
     auth: AuthUser,
     Json(input): Json<TransferInput>,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
+    crate::imgbed::require_tested(&state.db, auth.user_id()).await?;
     let bed = crate::imgbed::Imgbed::for_user(&state.db, auth.user_id())
         .await?
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;
@@ -229,6 +231,7 @@ pub async fn import_external(
     auth: AuthUser,
     Json(input): Json<TransferInput>,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
+    crate::imgbed::require_tested(&state.db, auth.user_id()).await?;
     let bed = crate::imgbed::Imgbed::for_user(&state.db, auth.user_id())
         .await?
         .ok_or(ApiError::BadRequest("image host not configured".into()))?;

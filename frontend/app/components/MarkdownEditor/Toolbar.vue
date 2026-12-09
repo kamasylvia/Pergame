@@ -96,6 +96,10 @@
           <Icon name="format/document" />
           <span class="tooltip">{{ t('markdown.toolbar.formatDocument') }}<kbd>Shift+Alt+F</kbd></span>
         </button>
+        <button v-if="!public && localValue.id" class="toolbar-btn" :aria-label="t('cdn.imgbed.transferTitle')" @click="openTransfer">
+          <Icon name="image" />
+          <span class="tooltip">{{ t('cdn.imgbed.transferTitle') }}</span>
+        </button>
         <button class="toolbar-btn btn-ghost" :aria-label="t('markdown.toolbar.clearFormatting')" @click="emitAction('clearFormatting')">
           <Icon name="format/clear-formatting" />
           <span class="tooltip">{{ t('markdown.toolbar.clearFormatting') }}<kbd>Ctrl+Shift+X</kbd></span>
@@ -122,6 +126,7 @@
 import ModalSyntax from './ModalSyntax.vue';
 import VoiceRecognition from './VoiceRecognition.vue';
 import EditorPreferences from './EditorPreferences.vue';
+import ImgbedTransferModal from '../Node/Modals/ImgbedTransfer.vue';
 import type { Node } from '~/stores';
 import type { TreeItem } from '~/helpers/TreeBuilder';
 
@@ -169,6 +174,15 @@ const emitAction = (action: string) => emit('execute-action', action);
 
 const openHelp = () => modals.add(new Modal(shallowRef(ModalSyntax), { size: 'medium' }));
 const openSettings = () => modals.add(new Modal(shallowRef(EditorPreferences), { size: 'small' }));
+const openTransfer = () => {
+  if (!localValue.value.id) return;
+  modals.add(
+    new Modal(shallowRef(ImgbedTransferModal), {
+      props: { nodeId: localValue.value.id, nodeName: localValue.value.name || '' },
+      size: 'small',
+    }),
+  );
+};
 
 const nodesStore = useNodesStore();
 const categories = ref<TreeItem<Node>[]>([]);

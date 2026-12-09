@@ -72,6 +72,7 @@ async fn view(state: &AppState, user_id: uuid::Uuid) -> Result<ApiOk<Value>, Api
         "effective": effective,
         "instance_fallback": instance_fallback,
         "needs_resave": needs_resave,
+        "tested": imgbed::tested(&state.db, user_id).await.map_err(ApiError::from)?,
         "providers": imgbed::providers(),
     })))
 }
@@ -154,5 +155,8 @@ pub async fn test_user_imgbed(
         .ok_or_else(|| ApiError::BadRequest("image-host provider could not be built".into()))?;
     let filename = format!("pergame-test-{}.png", crate::types::new_id());
     let url = bed.upload(imgbed::TEST_PNG, &filename, "image/png").await?;
-    Ok(ApiOk::ok(json!({ "url": url })))
+    let stamped = imgbed::mark_tested(&state.db, auth.user_id(), &body.provider)
+        .await
+        .map_err(ApiError::from)?;
+    Ok(ApiOk::ok(json!({ "url": url, "tested": stamped })))
 }
