@@ -52,8 +52,13 @@ export const useAdminStore = defineStore('admin', {
         return request.result;
       } else throw request.message;
     },
-    async deleteUser(id: string) {
-      const request = await makeRequest(`users/${id}`, 'DELETE', {});
+    async deleteUser(id: string, proof?: { totp_code?: string, password?: string }) {
+      const query = proof?.totp_code
+        ? `?totp_code=${encodeURIComponent(proof.totp_code)}`
+        : proof?.password
+          ? `?password=${encodeURIComponent(proof.password)}`
+          : '';
+      const request = await makeRequest(`users/${id}${query}`, 'DELETE', {});
       if (request.status === 'success') {
         this.users = this.users?.filter(u => u.id !== id);
         return request.result;

@@ -1,7 +1,7 @@
 //! /users routes — signup (public), @me and get-by-id (authed).
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 
@@ -161,6 +161,16 @@ async fn fetch_user(db: &mut toasty::Db, id: Uuid) -> Result<crate::models::User
         .ok_or(ApiError::NotFound("user not found".into()))
 }
 
+#[derive(Debug, Default, Deserialize)]
+pub struct DeleteUserQuery {
+    /// MFA path: 6-digit TOTP or 8-digit recovery code.
+    #[serde(default)]
+    pub totp_code: Option<String>,
+    /// Fallback path for admins without MFA.
+    #[serde(default)]
+    pub password: Option<String>,
+}
+
 /// DELETE /users/:id — delete an account (self or admin).
 ///
 /// Snapshot gate: refused while the user has snapshots on any reachable
@@ -177,10 +187,23 @@ pub async fn delete_user(
     State(state): State<AppState>,
     auth: AuthUser,
     Path(id): Path<String>,
+    Query(query): Query<DeleteUserQuery>,
 ) -> Result<ApiOk<serde_json::Value>, ApiError> {
     let uid = Uuid::parse_str(&id).map_err(|_| ApiError::BadRequest("Invalid user ID".into()))?;
     if auth.user_id() != uid && !crate::auth::guard::is_app_admin(auth.role) {
         return Err(ApiError::Forbidden("forbidden".into()));
+    }
+    // Admin deleting someone else: step-up confirmation (MFA-first, same as
+    // rebuild). Self-deletion keeps the old flow — the session itself is the
+    // proof and the last-admin guard below still applies.
+    if auth.user_id() != uid {
+        crate::auth::confirm::verify_admin_confirmation(
+            &state,
+            auth.user_id(),
+            &query.totp_code.unwrap_or_default(),
+            &query.password.unwrap_or_default(),
+        )
+        .await?;
     }
     // The last admin cannot delete themselves (lockout prevention).
     if auth.user_id() == uid && crate::auth::guard::is_app_admin(auth.role) {
