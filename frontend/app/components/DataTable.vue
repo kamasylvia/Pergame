@@ -236,12 +236,14 @@ th {
   .bulk-head-cell {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 14px;
     width: auto;
   }
 
   .selected-count {
+    min-width: 22px;
     font-weight: 700;
+    text-align: right;
   }
 }
 
