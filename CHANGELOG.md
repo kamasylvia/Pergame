@@ -2,7 +2,9 @@
 
 All notable changes to Pergame. The fork's own version line starts at 0.0.4 (2026-11-12); earlier tags are upstream Alexandrie history.
 
-## [0.0.22] - 2026-12-09
+## [0.0.23] - 2026-12-09
+
+- File tree: right-click Move to / Clone to / Copy to now act on the whole cmd-click multi-selection instead of the single row.
 
 - Image host: per-user PicGo-compatible providers (SM.MS, Imgur, GitHub, Qiniu, Aliyun, Tencent, Upyun, CloudFlare-ImgBed, generic HTTP) with encrypted configs; self-hosted providers split upload URL from public URL (HTTP allowed).
 - Image host: transfer tools — CDN panel (whole library), document menu and editor toolbar (single doc) copy local or external media to the host; transfers unlock after a successful Test.
