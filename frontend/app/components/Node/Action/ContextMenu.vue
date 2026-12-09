@@ -89,6 +89,11 @@ function positionSubmenu(event: MouseEvent) {
   sub.classList.toggle('submenu-left', rect.right > window.innerWidth - 8);
 }
 
+/** Multi-selection targets (file-tree cmd-click); falls back to the single row. */
+function multiProps(): { node: Node } | { nodes: Node[] } {
+  return props.nodes?.length && props.nodes.length > 1 ? { nodes: props.nodes } : { node: props.node };
+}
+
 async function action(name: string) {
   switch (name) {
     case 'open':
@@ -105,13 +110,13 @@ async function action(name: string) {
       modals.add(new Modal(shallowRef(CreateCategoryModal), { props: { role: 2, parentId: props.node.id }, size: 'small' }));
       break;
     case 'cloneTo':
-      modals.add(new Modal(shallowRef(NodeCloneModal), { props: { node: props.node }, size: 'small' }));
+      modals.add(new Modal(shallowRef(NodeCloneModal), { props: multiProps(), size: 'small' }));
       break;
     case 'moveTo':
-      modals.add(new Modal(shallowRef(NodeCloneModal), { props: { node: props.node, mode: 'move' }, size: 'small' }));
+      modals.add(new Modal(shallowRef(NodeCloneModal), { props: { ...multiProps(), mode: 'move' }, size: 'small' }));
       break;
     case 'copyTo':
-      modals.add(new Modal(shallowRef(NodeCloneModal), { props: { node: props.node, mode: 'copy' }, size: 'small' }));
+      modals.add(new Modal(shallowRef(NodeCloneModal), { props: { ...multiProps(), mode: 'copy' }, size: 'small' }));
       break;
     case 'removeLink':
       if (props.linkId) {
