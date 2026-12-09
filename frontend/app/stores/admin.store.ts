@@ -52,6 +52,13 @@ export const useAdminStore = defineStore('admin', {
         return request.result;
       } else throw request.message;
     },
+    async deleteUser(id: string) {
+      const request = await makeRequest(`users/${id}`, 'DELETE', {});
+      if (request.status === 'success') {
+        this.users = this.users?.filter(u => u.id !== id);
+        return request.result;
+      } else throw request.message;
+    },
     async fetchUserDocuments(userId: string): Promise<Node[] | undefined> {
       const cachedUser = this.users?.find(user => user.id === userId);
       if (cachedUser && cachedUser.nodes) return cachedUser.nodes;

@@ -70,6 +70,10 @@ export default {
       name: 'Name',
       role: 'Role',
     },
+    deleteConfirm: 'Delete {n} user(s)? Their documents and files go too.',
+    deleteDone: '{n} user(s) deleted ({failed} failed)',
+    deleteTitle: 'Delete users',
+    deleteUser: 'Delete user',
     noUsers: 'No users found.',
     roleHint: 'Exactly one admin: choosing Admin transfers the role from the current admin.',
     roles: {

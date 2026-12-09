@@ -11,10 +11,9 @@
           <tr>
             <th class="selection-heading">
               <input
+                v-model="allSelected"
                 type="checkbox"
                 aria-label="Select all rows on this page"
-                :checked="selectedRows.length === data.length && data.length > 0"
-                @change="toggleSelectAll"
               />
             </th>
             <th v-for="header in headers" :key="header.key" scope="col" :class="header.align && `align-${header.align}`">
@@ -113,10 +112,19 @@ const data = paginator.currentPageItems;
 
 const selectedRows = ref<Field[]>([]);
 
-const toggleSelectAll = () => {
-  if (selectedRows.value.length) selectedRows.value = [];
-  else selectedRows.value = [...data.value];
-};
+// Page-scoped selection: the header checkbox reflects and toggles exactly
+// the visible page. Page switches reset (rows are per-page objects; holding
+// them across pages breaks identity and the header state).
+watch(() => paginator.currentPage.value, () => {
+  selectedRows.value = [];
+});
+
+const allSelected = computed({
+  get: () => data.value.length > 0 && selectedRows.value.length >= data.value.length,
+  set: (checked: boolean) => {
+    selectedRows.value = checked ? [...data.value] : [];
+  },
+});
 
 // Parents can read the selection (e.g. to wire a Delete-key bulk action).
 defineExpose({ selectedRows });

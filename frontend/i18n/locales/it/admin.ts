@@ -70,6 +70,10 @@ export default {
       name: 'Nome completo',
       role: 'Ruolo',
     },
+    deleteConfirm: 'Eliminare {n} utente/i? Anche i loro documenti e file.',
+    deleteDone: '{n} utente/i eliminato/i ({failed} non riusciti)',
+    deleteTitle: 'Elimina utenti',
+    deleteUser: 'Elimina utente',
     noUsers: 'Nessun utente trovato.',
     roleHint: 'Un solo admin: scegliere Admin trasferisce il ruolo dall’admin attuale.',
     roles: {

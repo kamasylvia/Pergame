@@ -70,6 +70,10 @@ export default {
       name: '名称',
       role: '角色',
     },
+    deleteConfirm: '删除 {n} 个用户？其文档与文件一并删除。',
+    deleteDone: '已删除 {n} 个用户（{failed} 个失败）',
+    deleteTitle: '删除用户',
+    deleteUser: '删除用户',
     noUsers: '找不到用户。',
     roleHint: '只有一个管理员:设为 Admin 会把管理员角色从当前管理员转移过来。',
     roles: {

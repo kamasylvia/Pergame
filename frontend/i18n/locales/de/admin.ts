@@ -70,6 +70,10 @@ export default {
       name: 'Name',
       role: 'Rolle',
     },
+    deleteConfirm: '{n} Benutzer löschen? Ihre Dokumente und Dateien gehen mit.',
+    deleteDone: '{n} Benutzer gelöscht ({failed} fehlgeschlagen)',
+    deleteTitle: 'Benutzer löschen',
+    deleteUser: 'Benutzer löschen',
     noUsers: 'Es wurden keine Benutzer gefunden',
     roleHint: 'Genau ein Admin: „Admin“ überträgt die Rolle vom aktuellen Admin.',
     roles: {
