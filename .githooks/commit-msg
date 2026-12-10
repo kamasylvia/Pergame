@@ -1,0 +1,5 @@
+#!/bin/sh
+# Conventional Commits gate (cchk.toml). Skips silently when commit-check is
+# not installed so a fresh clone can still commit.
+command -v commit-check >/dev/null 2>&1 || exit 0
+exec commit-check "$1"

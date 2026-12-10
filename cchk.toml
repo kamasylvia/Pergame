@@ -1,0 +1,42 @@
+# Commit policy as code (commit-check 2.27+).
+#
+#   commit-check -m -b          last message + branch (what the hook runs)
+#   commit-check --rev <sha>    one historical commit
+#
+# Conventional Commits in English, per AGENTS.md. Subjects stay ≤80 rather
+# than the 72 that guide prefers: the upstream history carries longer ones
+# and rewriting released commits is not worth it — new work should aim for 72.
+
+[commit]
+conventional_commits = true
+subject_capitalized = false
+subject_imperative = false
+subject_max_length = 80
+subject_min_length = 5
+require_body = false
+allow_commit_types = [
+  "feat",
+  "fix",
+  "docs",
+  "refactor",
+  "perf",
+  "style",
+  "test",
+  "build",
+  "ci",
+  "chore",
+  "revert",
+]
+allow_merge_commits = true
+allow_revert_commits = true
+allow_fixup_commits = false
+allow_empty_commits = false
+allow_wip_commits = false
+
+[branch]
+conventional_branch = true
+allow_branch_names = ["main", "master", "develop", "trunk"]
+
+[tag]
+# Release tags: v0.0.23, v1.2.3
+regex = "^v\\d+\\.\\d+\\.\\d+$"

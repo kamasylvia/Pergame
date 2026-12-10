@@ -30,3 +30,11 @@ minioh:
 migrate:
 	migrate create -ext sql -dir backend-rs/migrations/ -seq $(name)
 
+
+# Commit policy (cchk.toml): install the repo's commit-msg hook once per clone.
+hooks:
+	git config core.hooksPath .githooks
+	@echo "commit-msg hook installed (commit-check)"
+
+check-commits:
+	commit-check -m -b

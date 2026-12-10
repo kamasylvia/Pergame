@@ -59,5 +59,5 @@ docker compose -f docker-compose.dev.yml up   # 前后端 dev 容器(带挂载)
 
 ## 上游同步与提交
 
-- commit:英文 Conventional Commits;公开仓,不 push 前先压缩(全局 §2.2)。
+- commit:英文 Conventional Commits;公开仓,不 push 前先压缩(全局 §2.2)。规则落在 `cchk.toml`(commit-check):类型白名单、subject ≤80、禁止 WIP/fixup;`make hooks` 装 `commit-msg` 钩子,PR 走 `.github/workflows/commit-check.yml`。
 - 同步上游:`git fetch upstream` 后 rebase/merge;上游增量 migration 编号顺延,fork 侧不重排既有编号。上游增量追踪 = `.work/upstream-sync/TRACKING.md`(Go→Rust 重写后无法直接合并,逐 commit 分类:前端 cherry-pick 适配、Go 修复评估 Rust 对应实现、deps bump 不搬运)。
