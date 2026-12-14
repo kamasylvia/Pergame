@@ -86,6 +86,20 @@ function applyWeChatFixes(document: Document): void {
   });
 }
 
+/**
+ * Turn a content HTML fragment into markdown with its images stored as
+ * attachments. Exported for parsers that read the body from an API instead
+ * of a page (the WeCom SCRM material preview), so both share one pipeline.
+ */
+export async function htmlToMarkdown(
+  html: string,
+  pageUrl: string,
+  ctx: ParserContext,
+): Promise<{ markdown: string; images: number }> {
+  const { html: rewritten, images } = await rewriteImages(html, pageUrl, ctx);
+  return { markdown: turndown().turndown(rewritten), images };
+}
+
 /** Parse one web page into markdown. */
 export async function parseWebsite(url: string, ctx: ParserContext): Promise<ParsedContent> {
   const response = await ctx.proxy(url, {
@@ -118,8 +132,7 @@ export async function parseWebsite(url: string, ctx: ParserContext): Promise<Par
     };
   }
 
-  const { html, images } = await rewriteImages(article.content, url, ctx);
-  const markdown = turndown().turndown(html);
+  const { markdown, images } = await htmlToMarkdown(article.content, url, ctx);
   return {
     type: 'website',
     title: (article.title || document.title || url).trim(),

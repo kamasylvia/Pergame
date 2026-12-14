@@ -2,6 +2,7 @@
 import { detectType, isUrl, splitBatch } from './detect';
 import { parseText } from './parsers/text';
 import { parseWebsite } from './parsers/website';
+import { parseScrm } from './parsers/scrm';
 import { parseOEmbed } from './parsers/oembed';
 import { parseBluesky, parseGithub, parseMastodon, parseStackExchange, parseWikipedia } from './parsers/api';
 import { parseZhihu } from './parsers/zhihu';
@@ -129,7 +130,7 @@ async function parseByType(url: string, type: string, ctx: ParserContext): Promi
     case 'pinterest':
       return (await parseWebsite(url, ctx)) ?? parseWebsite(url, ctx);
     default:
-      return parseWebsite(url, ctx);
+      return (await parseScrm(url, ctx)) ?? parseWebsite(url, ctx);
   }
 }
 

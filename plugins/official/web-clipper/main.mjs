@@ -2594,6 +2594,10 @@ function applyWeChatFixes(document2) {
     figure.parentElement?.before(figure);
   });
 }
+async function htmlToMarkdown(html, pageUrl, ctx) {
+  const { html: rewritten, images } = await rewriteImages(html, pageUrl, ctx);
+  return { markdown: turndown().turndown(rewritten), images };
+}
 async function parseWebsite(url, ctx) {
   const response = await ctx.proxy(url, {
     headers: {
@@ -2622,8 +2626,7 @@ async function parseWebsite(url, ctx) {
       images: 0
     };
   }
-  const { html, images } = await rewriteImages(article.content, url, ctx);
-  const markdown = turndown().turndown(html);
+  const { markdown, images } = await htmlToMarkdown(article.content, url, ctx);
   return {
     type: "website",
     title: (article.title || document2.title || url).trim(),
@@ -2635,6 +2638,62 @@ async function parseWebsite(url, ctx) {
     tags: [],
     images,
     extra: { wordCount: article.length ?? 0 }
+  };
+}
+
+// src/parsers/scrm.ts
+var PREVIEW_PATH = /\/h5\/pages\/slider\/materialPreview\/?$/i;
+var API = "https://scrm-api.iyouke.com/japi/chat-message/get-attachment-spread";
+var RENDER_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+async function parseScrm(url, ctx) {
+  const parsed = new URL(url);
+  if (!PREVIEW_PATH.test(parsed.pathname))
+    return null;
+  const spreadId = Number(parsed.searchParams.get("channel_id"));
+  if (!Number.isFinite(spreadId) || spreadId <= 0)
+    return null;
+  const response = await ctx.proxy(API, {
+    method: "POST",
+    headers: {
+      "user-agent": RENDER_UA,
+      accept: "application/json",
+      referer: url
+    },
+    body: JSON.stringify({ spread_id: spreadId })
+  });
+  if (response.status >= 400)
+    throw new Error(`material API answered ${response.status}`);
+  let payload;
+  try {
+    payload = JSON.parse(response.body);
+  } catch {
+    throw new Error("material API returned no JSON");
+  }
+  const attachment = payload.data?.attachment;
+  const spread = payload.data?.spread;
+  const title = (spread?.title || attachment?.file_name || parsed.pathname).trim();
+  const bodyHtml = attachment?.image_text?.trim() ?? "";
+  if (!bodyHtml) {
+    return {
+      type: "website",
+      title,
+      content: `[${title}](${url})
+`,
+      url,
+      description: "",
+      images: 0
+    };
+  }
+  const { markdown, images } = await htmlToMarkdown(bodyHtml, url, ctx);
+  return {
+    type: "website",
+    title,
+    content: markdown,
+    description: (attachment?.content ?? spread?.content ?? "").slice(0, 240),
+    url,
+    tags: [],
+    images,
+    extra: { spreadId }
   };
 }
 
@@ -3063,7 +3122,7 @@ async function parseByType(url, type, ctx) {
     case "pinterest":
       return await parseWebsite(url, ctx) ?? parseWebsite(url, ctx);
     default:
-      return parseWebsite(url, ctx);
+      return await parseScrm(url, ctx) ?? parseWebsite(url, ctx);
   }
 }
 async function formatNow(ctx, key, fallback) {

@@ -43,8 +43,11 @@ export interface ClipOutcome {
 
 /** Parser contract: `null` means "this parser does not handle the URL". */
 export interface ParserContext {
-  /** Server-side GET (CORS-free) with optional safe headers. */
-  proxy(url: string, init?: { headers?: Record<string, string> }): Promise<{ status: number; contentType: string; body: string }>;
+  /** Server-side fetch (CORS-free); `method: 'POST'` carries a JSON body. */
+  proxy(
+    url: string,
+    init?: { method?: 'GET' | 'POST'; body?: string; headers?: Record<string, string> },
+  ): Promise<{ status: number; contentType: string; body: string }>;
   /** Server-side GET of bytes, base64 encoded. */
   proxyBinary(url: string): Promise<{ contentType: string; base64: string }>;
   /** Upload bytes as an attachment; returns the stored URL. */
